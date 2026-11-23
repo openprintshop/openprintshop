@@ -1,5 +1,6 @@
 // shell.jsx — сайдбар, топбар и командная палитра.
 
+import { durationLabel, localeSwitch, lt, numberLocale } from './language.js';
 import { DIcon } from './icons.jsx';
 import { AppCtx } from './ui.jsx';
 import { call } from './api.jsx';
@@ -71,6 +72,13 @@ export const NAV = [
   ] },
 ];
 
+const NAV_GROUP_EN = {
+  'Операции': 'Operations',
+  'Каталог': 'Catalog',
+  'Аналитика': 'Analytics',
+  'Инструменты': 'Tools',
+};
+
 // Экран → требуемое право (A4). Собирается из NAV, чтобы не держать второй список: по нему
 // фильтруется командная палитра и закрывается прямой переход по адресу #/<экран>.
 export const SCREEN_CAP = (function () {
@@ -87,31 +95,31 @@ export const SCREEN_FEAT = (function () {
 })();
 
 export const TITLES = {
-  pult: ['Пульт', 'обстановка в мастерской'],
-  orders: ['Заказы', 'клиентские заявки'],
-  print: ['Печать', 'очередь · принтер · ТО · для себя'],
-  plan: ['План недели', 'дедлайны × мощность принтера'],
-  clients: ['Клиенты', 'CRM'],
-  tasks: ['Задачи', 'напоминания мастера'],
-  plastics: ['Пластики', 'склад и катушки'],
-  pricing: ['Цены и скидки', 'ставки · тиры · промокоды'],
-  collection: ['Коллекция', 'витрина моделей'],
-  products: ['Готовые изделия', 'в продаже'],
-  printers: ['Принтеры', 'профили слайсера'],
-  dash: ['Дашборд', 'метрики · Big Data'],
-  activity: ['Активность', 'действия клиентов'],
-  status: ['Статус', 'система · ИИ · GPU'],
-  errors: ['Ошибки', 'телеметрия сбоев'],
-  notifs: ['Уведомления', 'черновики и события'],
-  community: ['Сообщество', 'база знаний · чат владельцев'],
-  families: ['Семейные счета', 'общий баланс'],
-  journal: ['Журнал мастера', 'разбор ссылок · печати'],
-  calib: ['Калибровка', 'кампании · паспорта · пресеты · образцы'],
-  planner: ['Планировщик стены', 'Multiboard'],
-  delivery: ['Доставка', 'типы · тарифы · сроки'],
-  staff: ['Команда', 'сотрудники · роли и права'],
-  settings: ['Настройки', 'догон · срочность · DFM · расчёт'],
-  tools: ['Инструменты', 'допечатка со слоя без сорвавшихся деталей'],
+  pult: [lt('Пульт', 'Overview'), lt('обстановка в мастерской', 'Shop activity')],
+  orders: [lt('Заказы', 'Orders'), lt('клиентские заявки', 'Customer requests')],
+  print: [lt('Печать', 'Print queue'), lt('очередь · принтер · ТО · для себя', 'Queue · printer · maintenance · internal jobs')],
+  plan: [lt('План недели', 'Weekly plan'), lt('дедлайны × мощность принтера', 'Deadlines and printer capacity')],
+  clients: [lt('Клиенты', 'Customers'), 'CRM'],
+  tasks: [lt('Задачи', 'Tasks'), lt('напоминания мастера', 'Workshop reminders')],
+  plastics: [lt('Пластики', 'Materials'), lt('склад и катушки', 'Inventory & spools')],
+  pricing: [lt('Цены и скидки', 'Pricing & discounts'), lt('ставки · тиры · промокоды', 'Rates · tiers · promo codes')],
+  collection: [lt('Коллекция', 'Model library'), lt('витрина моделей', 'Model showcase')],
+  products: [lt('Готовые изделия', 'Ready-made prints'), lt('в продаже', 'Available for sale')],
+  printers: [lt('Принтеры', 'Printers'), lt('профили слайсера', 'Slicer profiles')],
+  dash: [lt('Дашборд', 'Dashboard'), lt('метрики · Big Data', 'Metrics · Big Data')],
+  activity: [lt('Активность', 'Activity'), lt('действия клиентов', 'Customer events')],
+  status: [lt('Статус', 'Status'), lt('система · ИИ · GPU', 'System · AI · GPU')],
+  errors: [lt('Ошибки', 'Errors'), lt('телеметрия сбоев', 'Error telemetry')],
+  notifs: [lt('Уведомления', 'Notifications'), lt('черновики и события', 'Drafts and events')],
+  community: [lt('Сообщество', 'Community'), lt('база знаний · чат владельцев', 'Knowledge base · owner chat')],
+  families: [lt('Семейные счета', 'Family accounts'), lt('общий баланс', 'Shared balance')],
+  journal: [lt('Журнал мастера', 'Workshop log'), lt('разбор ссылок · печати', 'Model links · print jobs')],
+  calib: [lt('Калибровка', 'Calibration'), lt('кампании · паспорта · пресеты · образцы', 'Campaigns · records · presets · samples')],
+  planner: [lt('Планировщик стены', 'Wall planner'), 'Multiboard'],
+  delivery: [lt('Доставка', 'Delivery'), lt('типы · тарифы · сроки', 'Methods · rates · delivery times')],
+  staff: [lt('Команда', 'Team'), lt('сотрудники · роли и права', 'Staff · roles and permissions')],
+  settings: [lt('Настройки', 'Settings'), lt('догон · срочность · DFM · расчёт', 'Follow-ups · turnaround · DFM · quoting')],
+  tools: [lt('Инструменты', 'Tools'), lt('допечатка со слоя без сорвавшихся деталей', 'Resume from a layer without failed parts')],
 };
 
 // Счётчик берём из hub по имени; «заказы» показывают новые + непрочитанные сообщения.
@@ -146,11 +154,11 @@ export function Sidebar() {
     </div>
     <nav className="sb-nav">
       {NAV.map((g) => (g.items.filter(([, , , x]) => allowed(x)).length === 0 ? null : <div key={g.lab}>
-        <div className="sb-lab">{g.lab}</div>
+        <div className="sb-lab">{lt(g.lab, NAV_GROUP_EN[g.lab] ?? g.lab)}</div>
         {g.items.filter(([, , , x]) => allowed(x)).map(([k, l, ic, x]) => {
           const n = x && x.bdg ? badgeValue(hub, x.bdg) : 0;
           return <button key={k} className={'sb-item' + (screen === k ? ' on' : '')} onClick={() => nav(k)}>
-            <DIcon n={ic} size={18} />{l}
+            <DIcon n={ic} size={18} />{TITLES[k]?.[0] ?? l}
             {n > 0 ? <span className={'bdg' + (x.mut ? ' mut' : '')}>{n}</span> : null}
             {x && x.live && printing
               ? <span className="live">
@@ -172,7 +180,7 @@ export function Sidebar() {
           {/* Имя есть — во второй строке роль; имени нет (корневой владелец из .env) —
               повторять «Владелец» дважды незачем, показываем id. */}
           <span>{me.name ? me.role_label : (me.uid ? 'id ' + me.uid : '')}</span>
-          {me.uid ? <button className="sb-out" title="Выйти" onClick={deskLogout}>выйти</button> : null}
+          {me.uid ? <button className="sb-out" title={lt('Выйти', 'Sign out')} onClick={deskLogout}>{lt('выйти', 'Sign out')}</button> : null}
         </div>
       </div> : null}
       <div className="ver">{BRAND.title.toLowerCase().replace(/\s+/g, '-')} desktop{env && env.rev ? ' · ' + env.rev : ''}</div>
@@ -183,7 +191,7 @@ export function Sidebar() {
 function Clock() {
   const [t, setT] = useState('');
   useEffect(() => {
-    const f = () => setT(new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+    const f = () => setT(new Date().toLocaleTimeString(numberLocale, { hour: '2-digit', minute: '2-digit' }));
     f();
     const iv = setInterval(f, 10000);
     return () => clearInterval(iv);
@@ -226,29 +234,34 @@ export function Topbar() {
   const printing = !!pr.printing;
   const notif = ((hub && hub.counts && hub.counts.notifications) || 0) +
                 ((hub && hub.counts && hub.counts.family_requests) || 0);
+  const languageUrl = localeSwitch();
 
   return <div className="tb">
     <div className="tb-title">{t}<span>{s}</span></div>
     <div className="tb-search" onClick={openPalette}>
       <DIcon n="search" size={17} />
-      <span className="grow">Поиск: заказ, клиент, модель, экран…</span>
+      <span className="grow">{lt('Поиск: заказ, клиент, модель, экран…', 'Search orders, customers, models, and screens…')}</span>
       <span className="kbd">Ctrl</span><span className="kbd">K</span>
     </div>
     <div className="tb-right">
       {printing
-        ? <div className="tb-chip" onClick={() => nav('print')} title="Принтер — печатает">
+        ? <div className="tb-chip" onClick={() => nav('print')} title={lt('Принтер — печатает', 'Printer is running')}>
             <span className="pdot"></span>
             <span className="mono" style={{ color: 'var(--text)', fontWeight: 600 }}>{Math.round(pr.progress || 0)}%</span>
-            {pr.remaining ? <span>осталось {pr.remaining}</span> : null}
+            {pr.remaining ? <span>{lt('осталось', 'Remaining')} {durationLabel(pr.remaining)}</span> : null}
           </div>
-        : <div className="tb-chip" onClick={() => nav('print')} title="Принтер">
-            <span>принтер · {pr.online ? 'свободен' : 'нет связи'}</span>
+        : <div className="tb-chip" onClick={() => nav('print')} title={lt('Принтер', 'Printer')}>
+            <span>{lt('принтер', 'Printer')} · {pr.online ? lt('свободен', 'Idle') : lt('нет связи', 'Offline')}</span>
           </div>}
       <div className="tb-bell" onClick={() => nav('notifs')}>
         <DIcon n="bell" size={19} />
         {notif > 0 ? <span className="n">{notif}</span> : null}
       </div>
       <Clock />
+      {languageUrl ? <a className="tb-chip" href={languageUrl} lang="en"
+        title={lt('Switch to English', 'Switch to Russian')} style={{ textDecoration: 'none' }}>
+        {lt('English', 'Russian')}
+      </a> : null}
     </div>
   </div>;
 }

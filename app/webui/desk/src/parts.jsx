@@ -1,13 +1,14 @@
 // parts.jsx — части, общие для экранов. В прототипе они были скопированы между файлами
 // (очередь печати и телеметрия — в Пульте и в Печати), здесь сведены в одно место.
 
+import { durationLabel, etaLabel, lt } from './language.js';
 import { DIcon } from './icons.jsx';
 import { AppCtx, Empty, Bar, Spark } from './ui.jsx';
 import { minutes, num } from './fmt.jsx';
 
 const { useContext, useState, useEffect, useRef } = React;
 
-export function Loading({ what = 'Загружаю…' }) {
+export function Loading({ what = lt('Загружаю…', 'Loading…') }) {
   return <div className="ldr"><span className="spin" />{what}</div>;
 }
 
@@ -32,10 +33,10 @@ export function ErrBox({ err, onRetry }) {
   return <div className="errbox">
     <DIcon n="bell" size={22} style={{ color: 'var(--red)' }} />
     <div style={{ flex: 1 }}>
-      <div style={{ fontWeight: 600, color: 'var(--text)' }}>Не получилось загрузить</div>
+      <div style={{ fontWeight: 600, color: 'var(--text)' }}>{lt('Не получилось загрузить', 'Unable to load')}</div>
       <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 3 }}>{err}</div>
     </div>
-    {onRetry && <button className="db soft sm" onClick={onRetry}>Ещё раз</button>}
+    {onRetry && <button className="db soft sm" onClick={onRetry}>{lt('Ещё раз', 'Try again')}</button>}
   </div>;
 }
 
@@ -43,7 +44,7 @@ export function ErrBox({ err, onRetry }) {
 export function Screen({ state, children, empty }) {
   if (state.loading && !state.data) return <Loading />;
   if (state.err && !state.data) return <ErrBox err={state.err} onRetry={state.reload} />;
-  if (!state.data) return empty || <Empty t="Нет данных" />;
+  if (!state.data) return empty || <Empty t={lt('Нет данных', 'No data')} />;
   return children(state.data);
 }
 
@@ -70,7 +71,7 @@ export function Chips({ items, value, onChange, style }) {
 const SRCH_INPUT = { flex: 1, minWidth: 0, background: 'none', border: 0, outline: 'none', color: 'var(--text)', font: 'inherit' };
 
 /** Поисковая строка списка (.tb-search из макета). Фокусируется по «/». */
-export function Search({ value, onChange, placeholder = 'Поиск…' }) {
+export function Search({ value, onChange, placeholder = lt('Поиск…', 'Search…') }) {
   return <div className="tb-search" style={{ flex: 1, margin: 0 }}>
     <DIcon n="search" size={16} />
     <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} style={SRCH_INPUT} />
@@ -115,7 +116,7 @@ export function ABtn({ children, onClick, kind = '', icon, disabled, title, styl
 
 /** Очередь печати — разметка макета: .qrow с .pos, миниатюрой, .nm/.ds и стрелками .arr. */
 export function QueueList({ items, onMove, onOpen }) {
-  if (!items || !items.length) return <Empty ic="queue" t="Очередь пуста" ds="Все заказы напечатаны" />;
+  if (!items || !items.length) return <Empty ic="queue" t={lt('Очередь пуста', 'Print queue is empty')} ds={lt('Все заказы напечатаны', 'All orders have been printed.')} />;
   return <>
     {items.map((q, i) => <div key={q.id} className="qrow"
       onClick={() => onOpen && onOpen(q.id)}>
@@ -129,16 +130,16 @@ export function QueueList({ items, onMove, onOpen }) {
             <DIcon n="printer" size={18} />
           </div>}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="nm">#{q.id} · {q.label || q.model_label || 'Без названия'}</div>
+        <div className="nm">#{q.id} · {q.label || q.model_label || lt('Без названия', 'Untitled')}</div>
         <div className="ds">
           {q.user || ''}
           {q.minutes ? ' · ' + minutes(q.minutes) : ''}
-          {q.eta ? <span style={{ color: 'var(--amber)' }}> · до {q.eta}</span> : null}
+          {q.eta ? <span style={{ color: 'var(--amber)' }}>{lt(' · до ', ' · Due ')}{etaLabel(q.eta)}</span> : null}
         </div>
       </div>
       {onMove && <div className="arr" onClick={(e) => e.stopPropagation()}>
-        <button disabled={i === 0} onClick={() => onMove(q.id, 'up')} title="Выше в очереди">▲</button>
-        <button disabled={i === items.length - 1} onClick={() => onMove(q.id, 'down')} title="Ниже">▼</button>
+        <button disabled={i === 0} onClick={() => onMove(q.id, 'up')} title={lt('Выше в очереди', 'Move up')}>▲</button>
+        <button disabled={i === items.length - 1} onClick={() => onMove(q.id, 'down')} title={lt('Ниже', 'Move down')}>▼</button>
       </div>}
     </div>)}
   </>;
@@ -252,52 +253,53 @@ export function KV({ k, v, mono = true }) {
  * Историю температур копим из самого опроса: своего эндпоинта под графики у бота нет.
  */
 export function PrinterTele({ pr, history, cols = 4 }) {
-  if (!pr || !pr.online) return <div className="tele-empty">Нет связи с принтером</div>;
+  if (!pr || !pr.online) return <div className="tele-empty">{lt('Нет связи с принтером', 'Printer offline')}</div>;
   const h = history || {};
   const t = (v, u = '°') => (v == null ? '—' : Math.round(v) + u);
   const two = cols === 2;
   const sw = two ? 230 : 150, sh = two ? 40 : 34;
   return <div className="tele" style={two ? { gridTemplateColumns: '1fr 1fr' } : undefined}>
     <div className="cell">
-      <div className="k">Сопло</div>
+      <div className="k">{lt('Сопло', 'Nozzle')}</div>
       <div className="v">{t(pr.nozzle)}{pr.nozzleTarget ? <span> / {Math.round(pr.nozzleTarget)}°</span> : null}</div>
       {h.noz && h.noz.length > 1 ? <Spark data={h.noz} w={sw} h={sh} color="var(--accent)" /> : null}
     </div>
     <div className="cell">
-      <div className="k">Стол</div>
+      <div className="k">{lt('Стол', 'Bed')}</div>
       <div className="v">{t(pr.bed)}{pr.bedTarget ? <span> / {Math.round(pr.bedTarget)}°</span> : null}</div>
       {h.bed && h.bed.length > 1 ? <Spark data={h.bed} w={sw} h={sh} color="var(--amber)" /> : null}
       {!two && pr.chamber != null ? <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 8 }}>
-        камера {t(pr.chamber)}
+        {lt('камера', 'Chamber')} {t(pr.chamber)}
       </div> : null}
     </div>
     {two ? <div className="cell">
-      <div className="k">Камера</div>
+      <div className="k">{lt('Камера', 'Chamber')}</div>
       <div className="v">{t(pr.chamber)}</div>
       {h.cham && h.cham.length > 1 ? <Spark data={h.cham} w={sw} h={sh} color="var(--violet)" /> : null}
     </div> : null}
     {two ? <div className="cell">
-      <div className="k">Филамент</div>
+      <div className="k">{lt('Филамент', 'Filament')}</div>
       <div className="v" style={pr.filament === false ? { color: 'var(--amber)' } : undefined}>
-        {pr.filament == null ? '—' : (pr.filament ? 'есть' : 'нет')}
+        {pr.filament == null ? '—' : (pr.filament ? lt('есть', 'Present') : lt('нет', 'Empty'))}
       </div>
       <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 8 }}>
-        {pr.filamentSensorOn == null ? 'датчик прутка' : ('датчик ' + (pr.filamentSensorOn ? 'включён' : 'выключен'))}
+        {pr.filamentSensorOn == null ? lt('датчик прутка', 'Filament sensor') : (pr.filamentSensorOn
+          ? lt('датчик включён', 'Sensor on') : lt('датчик выключен', 'Sensor off'))}
       </div>
     </div> : null}
     <div className="cell">
-      <div className="k">Слой</div>
+      <div className="k">{lt('Слой', 'Layer')}</div>
       <div className="v">{pr.layer || '—'}</div>
       <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 8 }}>
-        {pr.z != null ? `высота ${Number(pr.z).toFixed(1)} мм` : ''}
+        {pr.z != null ? lt(`высота ${Number(pr.z).toFixed(1)} мм`, `Height ${Number(pr.z).toFixed(1)} mm`) : ''}
       </div>
     </div>
     <div className="cell">
-      <div className="k">Скорость</div>
-      <div className="v">{pr.speed || '—'}<span> мм/с</span></div>
+      <div className="k">{lt('Скорость', 'Speed')}</div>
+      <div className="v">{pr.speed || '—'}<span>{lt(' мм/с', ' mm/s')}</span></div>
       <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 8 }}>
         {/* пластик показан в блоке филамента — здесь, как в макете, обдув */}
-        {pr.fan != null ? `обдув ${pr.fan}%` : ''}
+        {pr.fan != null ? lt(`обдув ${pr.fan}%`, `Fan ${pr.fan}%`) : ''}
       </div>
     </div>
   </div>;
@@ -331,20 +333,20 @@ export function Cam({ pr, fit = 'contain', className = 'cam', style, children })
 
   if (!has) {
     return <div className={className} style={boxStyle}>
-      <div className="ph"><DIcon n="camera" size={26} />Камера не настроена
-        <span style={{ fontSize: 10.5, opacity: 0.7 }}>включите камеру на экране принтера · ELEGOO_PRINTER_IP в .env</span>
+      <div className="ph"><DIcon n="camera" size={26} />{lt('Камера не настроена', 'Camera not configured')}
+        <span style={{ fontSize: 10.5, opacity: 0.7 }}>{lt('включите камеру на экране принтера · ELEGOO_PRINTER_IP в .env', 'Enable the camera on the printer and set ELEGOO_PRINTER_IP in .env.')}</span>
       </div>
     </div>;
   }
   if (err) {
     return <div className={className} style={boxStyle}>
-      <div className="ph"><DIcon n="camera" size={26} />Камера недоступна
+      <div className="ph"><DIcon n="camera" size={26} />{lt('Камера недоступна', 'Camera unavailable')}
         {diag ? <span style={{ fontSize: 10, opacity: 0.7, maxWidth: 260, wordBreak: 'break-all', textAlign: 'center' }}>
           {(diag.url ? diag.url + ' — ' : '') + (diag.error || 'нет ответа')}
         </span> : null}
         <button className="db soft sm" style={{ marginTop: 8 }}
           onClick={() => { setErr(false); setDiag(null); setMode('stream'); setNonce((n) => n + 1); }}>
-          Повторить
+          {lt('Повторить', 'Retry')}
         </button>
       </div>
     </div>;
@@ -355,7 +357,7 @@ export function Cam({ pr, fit = 'contain', className = 'cam', style, children })
     else { setErr(true); Promise.resolve(window.API.cameraCheck && window.API.cameraCheck()).then(setDiag).catch(() => setDiag(null)); }
   };
   return <div className={className} style={boxStyle}>
-    <img key={mode} src={src} alt="камера принтера" onError={onErr}
+    <img key={mode} src={src} alt={lt('камера принтера', 'Printer camera')} onError={onErr}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: fit }} />
     {children}
   </div>;
@@ -382,14 +384,14 @@ export function useTeleHistory(pr) {
 export function PrintProgress({ pr, onNav }) {
   if (!pr || !pr.printing) {
     return <div className="tele-empty">
-      {pr && pr.online ? 'Принтер свободен' : 'Нет связи с принтером'}
+      {pr && pr.online ? 'Принтер свободен' : lt('Нет связи с принтером', 'Printer offline')}
     </div>;
   }
   const pct = Math.round(pr.progress || 0);
   return <div className="pprog" onClick={onNav} style={{ cursor: onNav ? 'pointer' : 'default' }}>
     <div className="pph">
       <span className="mono big">{pct}%</span>
-      {pr.remaining ? <span className="left">осталось {pr.remaining}</span> : null}
+      {pr.remaining ? <span className="left">{lt('осталось', 'Remaining')} {durationLabel(pr.remaining)}</span> : null}
     </div>
     <Bar pct={pct} />
     <div className="pfn">
@@ -412,12 +414,12 @@ export function DetHead({ id, title, sub, price, right }) {
 }
 
 /** Заглушка «выберите строку». */
-export function PickOne({ what = 'запись' }) {
+export function PickOne({ what = lt('запись', 'an item') }) {
   return <div className="pickone">
     <DIcon n="chev" size={26} style={{ color: 'var(--faint)', transform: 'rotate(180deg)' }} />
-    <div>Выберите {what} слева</div>
-    <div className="kbdhint"><span className="kbd">j</span><span className="kbd">k</span> — по списку,
-      <span className="kbd">/</span> — поиск</div>
+    <div>{lt(`Выберите ${what} слева`, `Select ${what} on the left`)}</div>
+    <div className="kbdhint"><span className="kbd">j</span><span className="kbd">k</span>{lt(' — по списку, ', ' — browse, ')}
+      <span className="kbd">/</span>{lt(' — поиск', ' — search')}</div>
   </div>;
 }
 

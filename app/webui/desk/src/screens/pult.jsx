@@ -1,6 +1,7 @@
 // pult.jsx — «Пульт»: живая сводка по мастерской. Ежедневный экран мастера.
 // Структура и классы — из макета (dd-pult.jsx), данные — живые.
 
+import { durationLabel, english, etaLabel, lt } from '../language.js';
 import { DIcon } from '../icons.jsx';
 import { AppCtx, Empty, Bar } from '../ui.jsx';
 import { call, useApi } from '../api.jsx';
@@ -21,10 +22,21 @@ const printerModel = (pr) => (pr && pr.title) || '';
 // чтобы новинка успела «мигнуть» хотя бы один цикл обновления.
 const HOT_SEC = 90;
 
+// Event verbs are system labels. The customer's name and event details stay intact.
+const EVENT_ACTION_EN = {
+  'оставил заказ': 'Placed an order',
+  'рассчитал цену': 'Requested a quote',
+  'загрузил модель': 'Uploaded a model',
+};
+
+function eventAction(action) {
+  return english && Object.hasOwn(EVENT_ACTION_EN, action) ? EVENT_ACTION_EN[action] : action;
+}
+
 const SIG = [
-  { k: 'new_orders', flt: 'new', ic: 'receipt', c: 'var(--accent)', tt: 'новых заказов', ds: 'ждут ответа мастера' },
-  { k: 'unread', flt: 'msg', ic: 'chat', c: 'var(--blue)', tt: 'сообщений от клиентов', ds: 'непрочитанные в чатах' },
-  { k: 'price_wait', flt: 'price', ic: 'coin', c: 'var(--violet)', tt: 'ждут по цене', ds: 'клиент не подтвердил' },
+  { k: 'new_orders', flt: 'new', ic: 'receipt', c: 'var(--accent)', tt: lt('новых заказов', 'New orders'), ds: lt('ждут ответа мастера', 'Awaiting a reply') },
+  { k: 'unread', flt: 'msg', ic: 'chat', c: 'var(--blue)', tt: lt('сообщений от клиентов', 'Customer messages'), ds: lt('непрочитанные в чатах', 'Unread in chat') },
+  { k: 'price_wait', flt: 'price', ic: 'coin', c: 'var(--violet)', tt: lt('ждут по цене', 'Quotes pending'), ds: lt('клиент не подтвердил', 'Awaiting customer approval') },
 ];
 
 // Слоты хаба для выгрузки филамента: сервер сам считает tray_id = слот−1 (elegoo.unload_filament).
@@ -58,7 +70,7 @@ function evColor(a) {
 
 export function PultScreen() {
   const { hub, printer, nav, can } = useContext(AppCtx);
-  if (!hub) return <Loading what="Собираю сводку…" />;
+  if (!hub) return <Loading what={lt('Собираю сводку…', 'Loading overview…')} />;
   // Две карточки «Пульта» держатся на правах, которых у ОПЕРАТОРА нет, и обе ломались молча:
   // выручка (adminDashboard → «Деньги») рисовала пустой график и нули, а лента событий
   // (adminActivity → «Клиенты») показывала «Пока тихо» — то есть ВРАЛА, будто клиенты
@@ -86,7 +98,7 @@ function PultCam({ pr }) {
     {pr && pr.online ? <div className="ovr">
       <span className="tag">🔥 {Math.round(pr.nozzle || 0)}° / {Math.round(pr.bed || 0)}°</span>
     </div> : null}
-    {pr && pr.layer ? <div className="ovb"><span className="tag">слой {pr.layer}</span></div> : null}
+    {pr && pr.layer ? <div className="ovb"><span className="tag">{lt('слой', 'Layer')} {pr.layer}</span></div> : null}
   </Cam>;
 }
 
@@ -132,9 +144,9 @@ function PrinterCard({ printer, nav }) {
 
   return <div className="card pu-printer">
     <div className="lab">
-      <DIcon n="printer" size={14} />Принтер{printerModel(pr) ? ` · ${printerModel(pr)}` : ''}
+      <DIcon n="printer" size={14} />{lt('Принтер', 'Printer')}{printerModel(pr) ? ` · ${printerModel(pr)}` : ''}
       <span className="r">
-        <button className="db sm line" onClick={() => nav('print')}>Пульт печати<DIcon n="chev" size={14} /></button>
+        <button className="db sm line" onClick={() => nav('print')}>{lt('Пульт печати', 'Printer controls')}<DIcon n="chev" size={14} /></button>
       </span>
     </div>
 
@@ -148,27 +160,27 @@ function PrinterCard({ printer, nav }) {
           <div style={{ fontWeight: 700, fontSize: 15.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {pr.orderId
               ? <a onClick={() => nav('orders', { sel: pr.orderId })} style={{ cursor: 'pointer' }}>
-                  #{pr.orderId} · {pr.orderLabel || 'заказ'}
+                  #{pr.orderId} · {pr.orderLabel || lt('заказ', 'order')}
                 </a>
-              : 'Печать не привязана к заказу'}
+              : lt('Печать не привязана к заказу', 'Print job without an order')}
           </div>
           <div className="mono" style={{ fontSize: 12, color: 'var(--faint)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {pr.filename || 'имя файла принтер не сообщает'}
+            {pr.filename || lt('имя файла принтер не сообщает', 'Filename unavailable')}
           </div>
         </div>
         <div className="mono" style={{ fontSize: 34, fontWeight: 700, color: 'var(--accent)' }}>{pct}%</div>
       </div>
       <Bar pct={pct} h={10} />
       <div className="meta-line" style={{ marginTop: 10 }}>
-        {pr.remaining ? <span><DIcon n="clock" size={13} style={{ verticalAlign: -2 }} /> осталось <b>~{pr.remaining}</b></span> : null}
-        {pr.elapsed ? <span>прошло <b>{pr.elapsed}</b></span> : null}
-        {pr.eta ? <span>финиш <b>{pr.eta}</b></span> : null}
+        {pr.remaining ? <span><DIcon n="clock" size={13} style={{ verticalAlign: -2 }} /> {lt('осталось', 'Remaining')} <b>~{durationLabel(pr.remaining)}</b></span> : null}
+        {pr.elapsed ? <span>{lt('прошло', 'Elapsed')} <b>{durationLabel(pr.elapsed)}</b></span> : null}
+        {pr.eta ? <span>{lt('финиш', 'ETA')} <b>{etaLabel(pr.eta)}</b></span> : null}
       </div>
     </> : <div style={{ margin: '18px 0 8px', color: 'var(--muted)', fontSize: 14 }}>
-      {pr && pr.online ? (machineText(pr) || 'Принтер свободен — печать не идёт')
+      {pr && pr.online ? (machineText(pr) || lt('Принтер свободен — печать не идёт', 'Printer idle'))
         : (pr && pr.note) || (pr && !pr.can('status')
-          ? `${printerModel(pr) || 'Этот принтер'}: телеметрию не отдаёт`
-          : 'Нет связи с принтером')}
+          ? `${printerModel(pr) || lt('Этот принтер', 'This printer')}${lt(': телеметрию не отдаёт', ': telemetry unavailable')}`
+          : lt('Нет связи с принтером', 'Printer offline'))}
     </div>}
 
     <div style={{ marginTop: 16 }}><PrinterTele pr={pr} history={hist} /></div>
@@ -176,7 +188,7 @@ function PrinterCard({ printer, nav }) {
     {pr && pr.printing ? <>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 }}>
         <div style={cs}>
-          <div style={ks}>Филамент на модель</div>
+          <div style={ks}>{lt('Филамент на модель', 'Filament used')}</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, margin: '6px 0 8px' }}>
             {/* Бэкенд отдаёт только ОБЩИЙ вес задания (job.grams из заказа), израсходованное
                 принтер не сообщает — поэтому расход оцениваем по прогрессу (и бар, конечно,
@@ -185,13 +197,13 @@ function PrinterCard({ printer, nav }) {
               {pr.grams ? '≈ ' + grams(pr.grams * pct / 100) : '—'}
             </span>
             <span style={{ fontSize: 12, color: 'var(--faint)' }}>
-              {pr.grams ? 'из ' + grams(pr.grams) : (pr.plastic || 'заказ не привязан')}
+              {pr.grams ? lt('из ', 'of ') + grams(pr.grams) : (pr.plastic || lt('заказ не привязан', 'No linked order'))}
             </span>
           </div>
           <Bar pct={pct} h={6} color="var(--violet)" />
         </div>
         <div style={cs}>
-          <div style={ks}>Время печати</div>
+          <div style={ks}>{lt('Время печати', 'Print time')}</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--mono)', fontSize: 12.5, margin: '9px 0 8px' }}>
             <span>{pr.startedAt || '—'}</span>
             <span style={{ color: 'var(--faint)' }}>{pr.eta || '—'}</span>
@@ -209,25 +221,25 @@ function PrinterCard({ printer, nav }) {
     {pr && pr.can('control') && pr.online ? <div className="pctl">
       {pr.printing ? <button className="db soft" style={{ flex: 1 }} onClick={async () => {
         const next = !paused;
-        const res = await run(next ? 'Печать на паузе' : 'Печать продолжена',
+        const res = await run(next ? lt('Печать на паузе', 'Print paused') : lt('Печать продолжена', 'Printing resumed'),
           () => call('adminPrinterControl', next ? 'pause' : 'resume', true));
         if (res) setPaused(next);   // при отказе call() бросает — подпись кнопки не соврёт
-      }}><DIcon n={paused ? 'play' : 'pause'} size={16} />{paused ? 'Продолжить' : 'Пауза'}</button> : null}
+      }}><DIcon n={paused ? 'play' : 'pause'} size={16} />{paused ? lt('Продолжить', 'Resume') : lt('Пауза', 'Pause')}</button> : null}
       <button className="db soft" style={{ flex: 1, color: lightOn ? 'var(--amber)' : undefined }}
         onClick={async () => {
           const next = !lightOn;
           // второй аргумент — штатный `on` метода (power 1|0): без него команда всегда
           // включала бы свет, и амбер-подсветка кнопки показывала бы неправду
-          const res = await run(next ? 'Свет включён' : 'Свет выключен',
+          const res = await run(next ? lt('Свет включён', 'Light on') : lt('Свет выключен', 'Light off'),
             () => call('adminPrinterControl', 'light', next));
           if (res) setLight(next);
-        }}><DIcon n="sun" size={16} />Свет{pr.light != null ? (pr.light ? ' вкл' : ' выкл') : ''}</button>
+        }}><DIcon n="sun" size={16} />{lt('Свет', 'Light')}{pr.light != null ? (pr.light ? lt(' вкл', ' on') : lt(' выкл', ' off')) : ''}</button>
       {pr.printing ? <button className="db danger" style={{ flex: 1 }} onClick={() => confirm(
-        'Остановить печать?',
+        lt('Остановить печать?', 'Stop printing?'),
         `Печать будет прервана на слое ${pr.layer || '?'}. Деталь придётся начинать заново.`,
-        () => run('Печать остановлена', () => call('adminPrinterControl', 'stop', true)),
-        'Остановить',
-      )}><DIcon n="stop" size={14} />Стоп</button> : null}
+        () => run(lt('Печать остановлена', 'Print stopped'), () => call('adminPrinterControl', 'stop', true)),
+        lt('Остановить', 'Stop'),
+      )}><DIcon n="stop" size={14} />{lt('Стоп', 'Stop')}</button> : null}
     </div> : null}
 
     {/* Быстрые действия: до четырёх кнопок на выбор мастера (прогрев по профилю, выключить
@@ -239,9 +251,9 @@ function PrinterCard({ printer, nav }) {
         прутка на ходу гарантированно портит деталь. Что заряжено в слот, принтер вещает сам
         (canvas_info → pr.slots) — кнопки показывают цвет и материал катушки. */}
     <div className="lab" style={{ marginTop: 16 }}>
-      <DIcon n="spool" size={14} />Филамент
+      <DIcon n="spool" size={14} />{lt('Филамент', 'Filament')}
       <span className="r" style={{ color: 'var(--faint)', fontSize: 11.5 }}>
-        {pr && pr.printing ? 'недоступно во время печати' : 'слоты хаба 1–4 · клик = выгрузить'}
+        {pr && pr.printing ? lt('недоступно во время печати', 'Unavailable while printing') : lt('слоты хаба 1–4 · клик = выгрузить', 'Hub slots 1–4 · Click to unload')}
       </span>
     </div>
     <div className="pctl">
@@ -268,7 +280,7 @@ function PrinterCard({ printer, nav }) {
                 setBusy('');
               }
             },
-            'Выгрузить', false,        // выгрузка обратима — не красная кнопка
+            lt('Выгрузить', 'Unload'), false,        // выгрузка обратима — не красная кнопка
           )}>
           {s ? <span style={{ width: 12, height: 12, borderRadius: '50%', flex: '0 0 auto',
             background: s.color || 'var(--bg)', border: '1px solid var(--line)' }} />
@@ -288,15 +300,15 @@ function AttCard({ hub, nav }) {
       <span style={{ width: 8, height: 8, borderRadius: '50%',
         background: total ? 'var(--accent)' : 'var(--price)', display: 'inline-block',
         animation: total ? 'pulse 1.6s infinite' : 'none' }} />
-      Требует внимания
+      {lt('Требует внимания', 'Needs attention')}
       <span className="r">
         <span className="mono" style={{ color: total ? 'var(--accent)' : 'var(--price)', fontSize: 12, fontWeight: 700 }}>
-          {total ? total + ' сигн.' : 'тихо'}
+          {total ? total + lt(' сигн.', ' alerts') : lt('тихо', 'All clear')}
         </span>
       </span>
     </div>
     {total === 0
-      ? <div className="okay" style={{ marginTop: 6 }}>✅ Всё спокойно — новых заказов и сообщений нет</div>
+      ? <div className="okay" style={{ marginTop: 6 }}>{lt('✅ Всё спокойно — новых заказов и сообщений нет', '✅ No new orders or messages')}</div>
       : <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
           {SIG.map((s) => {
             const n = a[s.k] || 0;
@@ -308,7 +320,7 @@ function AttCard({ hub, nav }) {
                 <div className="tt">{s.tt}</div>
                 <div className="ds">{s.ds}</div>
               </div>
-              <div className="go">разобрать<DIcon n="chev" size={14} /></div>
+              <div className="go">{lt('разобрать', 'Review')}<DIcon n="chev" size={14} /></div>
             </div>;
           })}
         </div>}
@@ -372,8 +384,8 @@ function RevCard({ hub, nav }) {
 
   return <div className="card pu-rev" style={{ cursor: 'pointer' }} onClick={() => nav('dash')}>
     <div className="lab">
-      <DIcon n="coin" size={14} />Выручка
-      <span className="r" style={{ color: 'var(--faint)' }}>14 дней · дашборд<DIcon n="chev" size={13} /></span>
+      <DIcon n="coin" size={14} />{lt('Выручка', 'Revenue')}
+      <span className="r" style={{ color: 'var(--faint)' }}>{lt('14 дней · дашборд', '14 days · Dashboard')}<DIcon n="chev" size={13} /></span>
     </div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <span className="mono" style={{ fontSize: 44, fontWeight: 700, color: 'var(--price)', lineHeight: 1 }}>
@@ -381,11 +393,11 @@ function RevCard({ hub, nav }) {
       </span>
       {delta !== null ? <div>
         <span className="delta">{delta >= 0 ? '↑ +' : '↓ '}{delta}%</span>
-        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 4 }}>к среднему дню</div>
+        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 4 }}>{lt('к среднему дню', 'vs. daily average')}</div>
       </div> : null}
       <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
         <div className="mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--price)' }}>{money(r.week)}</div>
-        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 2 }}>за 7 дней</div>
+        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 2 }}>{lt('за 7 дней', 'Over 7 days')}</div>
       </div>
     </div>
     {series.length > 1 ? <>
@@ -394,17 +406,17 @@ function RevCard({ hub, nav }) {
         fontSize: 10.5, color: 'var(--faint)', marginBottom: 14 }}>
         <span>{seriesDay(0, series.length)}</span>
         <span>{seriesDay(Math.floor(series.length / 2), series.length)}</span>
-        <span>сегодня</span>
+        <span>{lt('сегодня', 'Today')}</span>
       </div>
     </> : null}
     <div className="rstats">
-      <div><div className="k">Заказов / нед</div><div className="v">{num(r.orders_week)}
+      <div><div className="k">{lt('Заказов / нед', 'Orders / week')}</div><div className="v">{num(r.orders_week)}
         {ordDelta > 0 ? <span className="up"> +{ordDelta}</span> : null}</div></div>
-      <div><div className="k">Средний чек</div><div className="v">{money(r.avg_order)}</div></div>
+      <div><div className="k">{lt('Средний чек', 'Avg. order')}</div><div className="v">{money(r.avg_order)}</div></div>
       {/* «Напечатано» из макета: суммарный вес по напечатанным заказам приходит тем же
           adminDashboard, что и ряд выручки, — отдельный запрос не нужен */}
-      <div><div className="k">Напечатано</div><div className="v">
-        {stats.grams ? (Number(stats.grams) / 1000).toFixed(1) + ' кг' : '—'}</div></div>
+      <div><div className="k">{lt('Напечатано', 'Printed')}</div><div className="v">
+        {stats.grams ? (Number(stats.grams) / 1000).toFixed(1) + lt(' кг', ' kg') : '—'}</div></div>
     </div>
   </div>;
 }
@@ -418,23 +430,23 @@ function WorkCard({ hub, nav }) {
   const c = hub.counts || {};
   return <div className="card pu-rev" style={{ cursor: 'pointer' }} onClick={() => nav('orders')}>
     <div className="lab">
-      <DIcon n="receipt" size={14} />Работа
-      <span className="r" style={{ color: 'var(--faint)' }}>заказы<DIcon n="chev" size={13} /></span>
+      <DIcon n="receipt" size={14} />{lt('Работа', 'Work')}
+      <span className="r" style={{ color: 'var(--faint)' }}>{lt('заказы', 'Orders')}<DIcon n="chev" size={13} /></span>
     </div>
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <span className="mono" style={{ fontSize: 44, fontWeight: 700, lineHeight: 1 }}>
         {num(r.orders_week)}
       </span>
-      <div style={{ fontSize: 11.5, color: 'var(--faint)' }}>заказов<br />за 7 дней</div>
+      <div style={{ fontSize: 11.5, color: 'var(--faint)' }}>{lt('заказов', 'Orders')}<br />{lt('за 7 дней', 'Over 7 days')}</div>
       <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
         <div className="mono" style={{ fontSize: 15, fontWeight: 700 }}>{num(r.orders_total)}</div>
-        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 2 }}>всего</div>
+        <div style={{ fontSize: 11.5, color: 'var(--faint)', marginTop: 2 }}>{lt('всего', 'Total')}</div>
       </div>
     </div>
     <div className="rstats" style={{ marginTop: 'auto' }}>
-      <div><div className="k">В очереди</div><div className="v">{num(c.queue)}</div></div>
-      <div><div className="k">Задач</div><div className="v">{num(c.tasks)}</div></div>
-      <div><div className="k">Пластиков</div><div className="v">{num(c.plastics)}</div></div>
+      <div><div className="k">{lt('В очереди', 'Queued')}</div><div className="v">{num(c.queue)}</div></div>
+      <div><div className="k">{lt('Задач', 'Tasks')}</div><div className="v">{num(c.tasks)}</div></div>
+      <div><div className="k">{lt('Пластиков', 'Materials')}</div><div className="v">{num(c.plastics)}</div></div>
     </div>
   </div>;
 }
@@ -446,9 +458,9 @@ function PrintsCard({ nav }) {
   const items = (j.data && (j.data.items || j.data.journal)) || [];
   return <div className="card pu-events">
     <div className="lab">
-      <DIcon n="film" size={14} />Последние печати
+      <DIcon n="film" size={14} />{lt('Последние печати', 'Recent prints')}
       <span className="r">
-        <button className="db sm line" onClick={() => nav('journal')}>Журнал<DIcon n="chev" size={13} /></button>
+        <button className="db sm line" onClick={() => nav('journal')}>{lt('Журнал', 'Log')}<DIcon n="chev" size={13} /></button>
       </span>
     </div>
     <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
@@ -456,7 +468,7 @@ function PrintsCard({ nav }) {
         onClick={() => nav('journal')}>
         <div className="edot" style={{ background: 'var(--amber)' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="et">{x.label || 'Без названия'}</div>
+          <div className="et">{x.label || lt('Без названия', 'Untitled')}</div>
           <div className="es">
             {x.plastic_name || '—'}
             {x.grams ? ' · ' + grams(x.grams) : ''}
@@ -464,7 +476,7 @@ function PrintsCard({ nav }) {
           </div>
         </div>
         <div className="tm">{x.ago}</div>
-      </div>) : <Empty ic="film" t="Печатей нет" ds="Журнал пока пуст" />}
+      </div>) : <Empty ic="film" t={lt('Печатей нет', 'No prints')} ds={lt('Журнал пока пуст', 'The print log is empty.')} />}
     </div>
   </div>;
 }
@@ -480,7 +492,7 @@ function QueueCard({ nav }) {
   const totalMin = items.reduce((s, i) => s + (i.minutes || 0), 0);
   return <div className="card pu-queue">
     <div className="lab">
-      <DIcon n="queue" size={14} />Очередь печати · {items.length}
+      <DIcon n="queue" size={14} />{lt('Очередь печати', 'Print queue')} · {items.length}
       <span className="r"><span style={{ color: 'var(--faint)' }}>
         {totalMin ? '≈ ' + fmtMin(totalMin) : ''}
       </span></span>
@@ -498,8 +510,8 @@ function TasksCard({ nav }) {
   const toggle = async (x) => {
     await call('adminTask', { id: x.id, action: x.done ? 'reopen' : 'done' });
     if (!x.done) {
-      toast('Задача выполнена', {
-        kind: 'ok', action: 'Отменить',
+      toast(lt('Задача выполнена', 'Task completed'), {
+        kind: 'ok', action: lt('Отменить', 'Undo'),
         onAction: async () => { await call('adminTask', { id: x.id, action: 'reopen' }); t.reload(); },
       });
     }
@@ -507,9 +519,9 @@ function TasksCard({ nav }) {
   };
   return <div className="card pu-tasks">
     <div className="lab">
-      <DIcon n="task" size={14} />Задачи на сегодня
+      <DIcon n="task" size={14} />{lt('Задачи на сегодня', "Today's tasks")}
       <span className="r">
-        <button className="db sm line" onClick={() => nav('tasks')}>Все<DIcon n="chev" size={13} /></button>
+        <button className="db sm line" onClick={() => nav('tasks')}>{lt('Все', 'All')}<DIcon n="chev" size={13} /></button>
       </span>
     </div>
     <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
@@ -520,10 +532,11 @@ function TasksCard({ nav }) {
         <div style={{ minWidth: 0 }}>
           <div className="tt">{x.title}</div>
           <div className={'dd' + (x.overdue ? ' red' : (x.today ? ' hot' : ''))}>
-            {x.overdue ? '⏰ ' : ''}{x.due_label || (x.client ? x.client : '')}
+            {x.overdue ? '⏰ ' : ''}{x.due_label === 'сегодня' ? lt('сегодня', 'Today')
+              : x.due_label === 'вчера' ? lt('вчера', 'Yesterday') : x.due_label || (x.client ? x.client : '')}
           </div>
         </div>
-      </div>) : <Empty ic="check" t="Задач нет" ds="Ничего не висит" />}
+      </div>) : <Empty ic="check" t={lt('Задач нет', 'No tasks')} ds={lt('Ничего не висит', 'You\'re all caught up.')} />}
     </div>
   </div>;
 }
@@ -537,7 +550,7 @@ function EventsCard({ nav }) {
   const [calc, setCalc] = useState(null);
   return <div className="card pu-events">
     <div className="lab">
-      <DIcon n="pulse" size={14} />Лента событий
+      <DIcon n="pulse" size={14} />{lt('Лента событий', 'Activity feed')}
       <span className="r">
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--price)', fontSize: 11 }}>
           <span className="pdot" style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--price)' }} />live
@@ -548,17 +561,17 @@ function EventsCard({ nav }) {
       {/* событие про цену открывает САМУ смету (что видел клиент), остальные — карточку клиента */}
       {events.length ? events.slice(0, 40).map((e) => <div key={e.id}
         className={'ev' + (e.at && now - Number(e.at) < HOT_SEC ? ' hot' : '')}
-        title={hasCalc(e) ? 'Показать смету, которую увидел клиент' : 'Открыть карточку клиента'}
+        title={hasCalc(e) ? lt('Показать смету, которую увидел клиент', 'View customer quote') : lt('Открыть карточку клиента', 'Open customer record')}
         onClick={() => (hasCalc(e) ? setCalc(e.calc_id) : (e.user_id && nav('clients', { sel: e.user_id })))}>
         <div className="edot" style={{ background: evColor(e.action) }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="et">{e.name || 'Гость'} — {e.action}</div>
+          <div className="et">{e.name || lt('Гость', 'Guest')} — {eventAction(e.action)}</div>
           <div className="es">{e.detail}</div>
         </div>
         <div className="tm" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           {hasCalc(e) ? <DIcon n="calc" size={12} /> : null}{ago(e.at)}
         </div>
-      </div>) : <Empty ic="pulse" t="Пока тихо" ds="Клиенты ничего не делали" />}
+      </div>) : <Empty ic="pulse" t={lt('Пока тихо', 'No recent activity')} ds={lt('Клиенты ничего не делали', 'Customer events will appear here.')} />}
     </div>
     {calc ? <CalcDrawer id={calc} onClose={() => setCalc(null)} nav={nav} /> : null}
   </div>;

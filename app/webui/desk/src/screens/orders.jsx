@@ -1,5 +1,6 @@
 // orders.jsx — «Заказы»: список с фильтрами и bulk-действиями, карточка заказа, чат заказа.
 
+import { lt } from '../language.js';
 import { DIcon } from '../icons.jsx';
 import { AppCtx, StBadge, Sec, Empty, Drawer, Field } from '../ui.jsx';
 import { ST } from '../statuses.jsx';
@@ -13,13 +14,13 @@ const { useState, useEffect, useContext, useCallback, useMemo, useRef } = React;
 
 // Фильтры-чипы над списком. Считаются по загруженному списку — счётчики честные.
 const FLT = {
-  all: { l: 'Все', f: () => true },
-  new: { l: 'Новые', ic: 'bolt', f: (o) => o.status === 'new' },
-  msg: { l: 'Сообщения', ic: 'chat', f: (o) => (o.unread || 0) > 0 },
-  price: { l: 'Ждёт цены', ic: 'coin', f: (o) => o.status === 'price_changed' || o.pending != null },
-  work: { l: 'В работе', ic: 'flame', f: (o) => o.status === 'in_progress' || o.status === 'printing' },
-  done: { l: 'Готовые', ic: 'check', f: (o) => ['printed', 'done', 'handed'].includes(o.status) },
-  deferred: { l: 'Отложенные', ic: 'pause', f: (o) => o.status === 'deferred' },
+  all: { l: lt('Все', 'All'), f: () => true },
+  new: { l: lt('Новые', 'New'), ic: 'bolt', f: (o) => o.status === 'new' },
+  msg: { l: lt('Сообщения', 'Messages'), ic: 'chat', f: (o) => (o.unread || 0) > 0 },
+  price: { l: lt('Ждёт цены', 'Awaiting price'), ic: 'coin', f: (o) => o.status === 'price_changed' || o.pending != null },
+  work: { l: lt('В работе', 'In progress'), ic: 'flame', f: (o) => o.status === 'in_progress' || o.status === 'printing' },
+  done: { l: lt('Готовые', 'Ready'), ic: 'check', f: (o) => ['printed', 'done', 'handed'].includes(o.status) },
+  deferred: { l: lt('Отложенные', 'Deferred'), ic: 'pause', f: (o) => o.status === 'deferred' },
 };
 
 // «Для себя» — не фильтр по загруженному списку, а другой источник: самопечать мастера
@@ -42,9 +43,9 @@ const CB = { width: 15, height: 15, accentColor: 'var(--accent)', pointerEvents:
 function agoShort(ts) {
   if (!ts) return '—';
   const m = Math.max(0, Math.floor(Date.now() / 1000 - Number(ts)) / 60);
-  if (m < 60) return Math.round(m) + ' мин';
-  if (m < 1440) return Math.round(m / 60) + ' ч';
-  return Math.round(m / 1440) + ' дн';
+  if (m < 60) return Math.round(m) + lt(' мин', ' min');
+  if (m < 1440) return Math.round(m / 60) + lt(' ч', ' h');
+  return Math.round(m / 1440) + lt(' дн', ' d');
 }
 
 /** Кликабельный заголовок колонки со стрелкой .sa — .tbl th в макете кликабельны по смыслу. */
@@ -191,21 +192,21 @@ export function OrdersScreen() {
 
   const listPane = <>
     <div className="ms-tools">
-      <Search value={q} onChange={setQ} placeholder="Номер, модель, клиент…" />
+      <Search value={q} onChange={setQ} placeholder={lt('Номер, модель, клиент…', 'Order number, model, or customer…')} />
       {/* Обе кнопки ведут в ручки под правом «Деньги» (order/create и batch_calc): у оператора
           они открывали форму, которая на «Создать» отвечала бы отказом сервера. Прячем — как
           это уже сделано для плитки дашборда. */}
       {can('finance') ? <button className="db" onClick={() => setDrawer('create')}>
-        <DIcon n="plus" size={15} />За клиента
+        <DIcon n="plus" size={15} />{lt('За клиента', 'New order')}
       </button> : null}
       {can('finance') ? <button className="db line" onClick={() => setDrawer('batch')}>
-        <DIcon n="link" size={15} />Пакет ссылок
+        <DIcon n="link" size={15} />{lt('Пакет ссылок', 'Import links')}
       </button> : null}
-      <button className="ib" title="Обновить" onClick={refresh}><DIcon n="refresh" size={16} /></button>
-      <button className="ib" title="Отметить всё просмотренным" onClick={() => ask({
-        title: 'Отметить всё просмотренным?',
-        text: 'Счётчики новых заказов и непрочитанных сообщений будут сброшены.',
-        cta: 'Просмотрено',
+      <button className="ib" title={lt('Обновить', 'Refresh')} onClick={refresh}><DIcon n="refresh" size={16} /></button>
+      <button className="ib" title={lt('Отметить всё просмотренным', 'Mark all as seen')} onClick={() => ask({
+        title: lt('Отметить всё просмотренным?', 'Mark all as seen?'),
+        text: lt('Счётчики новых заказов и непрочитанных сообщений будут сброшены.', 'New order and unread message counters will be cleared.'),
+        cta: lt('Просмотрено', 'Mark as seen'),
         onYes: async () => {
           const r = await call('adminOrdersMarkAllSeen');
           toast(`Отмечено: ${num(r.marked || 0)}`, { kind: 'ok' });
@@ -216,10 +217,10 @@ export function OrdersScreen() {
           повторять на клиенте нельзя, иначе цифра в подтверждении разойдётся с делом.
           Ручка не названа ни в одной карте прав, то есть закрыта «Настройками»: оператору
           кнопка показывала грозное подтверждение и упиралась в отказ. */}
-      {can('settings') ? <button className="ib" title="Удалить тестовые заказы" onClick={() => ask({
-        title: 'Удалить тестовые заказы?',
-        text: 'Будут удалены заказы без цены и с нулевыми граммами и временем — вместе с их файлами. Отменить нельзя.',
-        cta: 'Удалить', danger: true,
+      {can('settings') ? <button className="ib" title={lt('Удалить тестовые заказы', 'Delete test orders')} onClick={() => ask({
+        title: lt('Удалить тестовые заказы?', 'Delete test orders?'),
+        text: lt('Будут удалены заказы без цены и с нулевыми граммами и временем — вместе с их файлами. Отменить нельзя.', 'Orders with no price, zero material weight, and zero print time will be permanently deleted along with their files.'),
+        cta: lt('Удалить', 'Delete'), danger: true,
         onYes: async () => {
           try {
             const r = await call('adminOrdersCleanTest');
@@ -230,10 +231,10 @@ export function OrdersScreen() {
       })}><DIcon n="trash" size={16} /></button> : null}
       {/* Выгрузка всех заказов в файл — /api/admin/orders/export.csv, право «Настройки».
           Кнопка у оператора открывала вкладку с отказом сервера. */}
-      {can('settings') ? <button className="ib" title="Экспорт CSV" onClick={() => {
+      {can('settings') ? <button className="ib" title={lt('Экспорт CSV', 'Export CSV')} onClick={() => {
         const url = API.adminOrdersCsvUrl && API.adminOrdersCsvUrl();
         if (url) window.open(url, '_blank');
-        else toast('Экспорт недоступен без входа в админку', { kind: 'warn2' });
+        else toast(lt('Экспорт недоступен без входа в админку', 'Sign in to the desktop dashboard to export orders'), { kind: 'warn2' });
       }}><DIcon n="doc" size={16} /></button> : null}
     </div>
 
@@ -243,19 +244,19 @@ export function OrdersScreen() {
         const v = e.target.value;
         if (v) bulkStatus(v);
       }}>
-        <option value="">Сменить статус…</option>
+        <option value="">{lt('Сменить статус…', 'Change status…')}</option>
         {BULK_ST.map((k) => <option key={k} value={k}>{ST[k].l}</option>)}
       </select>
       {/* Удаление заказа — /api/admin/order/delete, право «Настройки». Оператору кнопка
           показывала подтверждение «отменить нельзя» и падала уже ПОСЛЕ его согласия. */}
       {can('settings') ? <button className="db sm danger" onClick={() => ask({
-        title: 'Удалить заказы?',
+        title: lt('Удалить заказы?', 'Delete orders?'),
         text: `Будет удалено ${marked.size} шт. Файлы заказов тоже удаляются. Отменить нельзя.`,
-        cta: 'Удалить', danger: true,
+        cta: lt('Удалить', 'Delete'), danger: true,
         onYes: () => bulk((id) => call('adminOrderDelete', id), 'Удалено'),
-      })}><DIcon n="trash" size={14} />Удалить</button> : null}
+      })}><DIcon n="trash" size={14} />{lt('Удалить', 'Delete')}</button> : null}
       <button className="db sm line" style={{ marginLeft: 'auto' }}
-        onClick={() => setMarked(new Set())}>✕ Снять</button>
+        onClick={() => setMarked(new Set())}>{lt('✕ Снять', '✕ Clear selection')}</button>
     </div> : <Chips
       items={Object.entries(FLT)
         // фильтр без единого заказа только мешает — кроме «Все», который держит сброс
@@ -265,7 +266,7 @@ export function OrdersScreen() {
         // и спрятать его значило бы спрятать сам раздел. Кроме одного случая: /api/admin/
         // self_orders не назван ни в одной карте прав, то есть закрыт по умолчанию правом
         // «Настройки». Оператору эта вкладка открывалась в пустой список с ошибкой.
-        .concat(can('settings') ? [{ k: SELF, l: 'Для себя', ic: 'flame', right: true,
+        .concat(can('settings') ? [{ k: SELF, l: lt('Для себя', 'Internal'), ic: 'flame', right: true,
           n: selfSeen && selfList.data ? (selfList.data.orders || []).length : undefined }] : [])}
       value={flt} onChange={setFlt} />}
 
@@ -278,12 +279,12 @@ export function OrdersScreen() {
             </th>
             <th style={{ width: 58, cursor: 'default' }}></th>
             <Th k="id" l="№" sort={sort} setSort={setSort} style={{ width: 70 }} />
-            <Th k="label" l="Модель" sort={sort} setSort={setSort} />
-            <Th k="user" l="Клиент" sort={sort} setSort={setSort} style={{ width: 180 }} />
-            <Th k="status_label" l="Статус" sort={sort} setSort={setSort} style={{ width: 150 }} />
-            <Th k="qty" l="Шт" sort={sort} setSort={setSort} style={{ width: 52 }} />
-            {canMoney ? <Th k="price" l="Цена" sort={sort} setSort={setSort} style={{ width: 100 }} /> : null}
-            <Th k="created_at" l="Создан" sort={sort} setSort={setSort} style={{ width: 96 }} />
+            <Th k="label" l={lt('Модель', 'Model')} sort={sort} setSort={setSort} />
+            <Th k="user" l={lt('Клиент', 'Customer')} sort={sort} setSort={setSort} style={{ width: 180 }} />
+            <Th k="status_label" l={lt('Статус', 'Status')} sort={sort} setSort={setSort} style={{ width: 150 }} />
+            <Th k="qty" l={lt('Шт', 'Qty')} sort={sort} setSort={setSort} style={{ width: 52 }} />
+            {canMoney ? <Th k="price" l={lt('Цена', 'Price')} sort={sort} setSort={setSort} style={{ width: 100 }} /> : null}
+            <Th k="created_at" l={lt('Создан', 'Created')} sort={sort} setSort={setSort} style={{ width: 96 }} />
           </tr></thead>
           <tbody>
             {shown.map((o) => <tr key={o.id} className={'row' + (o.id === sel ? ' sel' : '')}
@@ -297,46 +298,46 @@ export function OrdersScreen() {
               <td>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
                   <span className="oname">{o.label || '—'}</span>
-                  {o.unread > 0 ? <span className="msg-pill" title="непрочитанные">{o.unread}</span> : null}
+                  {o.unread > 0 ? <span className="msg-pill" title={lt('непрочитанные', 'Unread')}>{o.unread}</span> : null}
                   {/* Заказ-корзина (B5): позиция входит в группу ≥2 — пометка «N поз · итог» */}
-                  {o.group ? <span className="tag" title="Заказ из нескольких моделей"
+                  {o.group ? <span className="tag" title={lt('Заказ из нескольких моделей', 'Order with multiple models')}
                     style={{ color: 'var(--accent)', borderColor: 'var(--accent-line)', background: 'var(--accent-soft)', flex: '0 0 auto' }}>
-                    🧺 {o.group_count}{o.group_total != null ? ' · ' + money(o.group_total) : ' поз.'}
+                    🧺 {o.group_count}{o.group_total != null ? ' · ' + money(o.group_total) : lt(' поз.', ' items')}
                   </span> : null}
                 </div>
               </td>
               <td style={{ color: 'var(--muted)' }}>{o.user || '—'}</td>
               {/* 💲 у оплаченных заказов — рядом со статусом, как просил владелец */}
               <td><StBadge st={o.status} />{o.paid
-                ? <span title="оплачен" style={{ marginLeft: 6 }}>💲</span> : null}</td>
+                ? <span title={lt('оплачен', 'Paid')} style={{ marginLeft: 6 }}>💲</span> : null}</td>
               <td className="mono faint">{o.qty || 1}</td>
               {canMoney ? <td className="mono" style={{ fontWeight: 600 }}>
-                {o.price ? money(o.price) : (o.pending != null ? <span className="stb amber">ждёт</span> : '—')}
+                {o.price ? money(o.price) : (o.pending != null ? <span className="stb amber">{lt('ждёт', 'Pending')}</span> : '—')}
               </td> : null}
               <td className="mono faint">{agoShort(o.created_at)}</td>
             </tr>)}
           </tbody>
         </table>
         {!shown.length ? <Empty ic="receipt"
-          t={isSelf && !q ? 'Печати для себя пока нет' : 'Заказов не найдено'}
-          ds={isSelf && !q ? 'Сюда попадают заказы мастера самому себе'
-            : (q || flt !== 'all' ? 'Попробуйте сбросить фильтр' : 'Пока ни одной заявки')}
-          cta={q || flt !== 'all' ? 'Сбросить фильтр' : null}
+          t={isSelf && !q ? lt('Печати для себя пока нет', 'No internal prints yet') : lt('Заказов не найдено', 'No orders found')}
+          ds={isSelf && !q ? lt('Сюда попадают заказы мастера самому себе', 'Orders created for your own shop appear here.')
+            : (q || flt !== 'all' ? lt('Попробуйте сбросить фильтр', 'Try clearing the filter.') : lt('Пока ни одной заявки', 'No order requests yet.'))}
+          cta={q || flt !== 'all' ? lt('Сбросить фильтр', 'Clear filter') : null}
           onCta={() => { setQ(''); setFlt('all'); }} /> : null}
       </>}</Screen>
     </div>
 
     <div className="hint" style={{ marginTop: 10, display: 'flex', gap: 14, alignItems: 'center' }}>
-      <span><span className="kbd">↑</span> <span className="kbd">↓</span> — по списку</span>
-      <span><span className="kbd">/</span> — поиск</span>
-      <span style={{ marginLeft: 'auto' }}>{num(shown.length)} из {num(orders.length)}</span>
+      <span><span className="kbd">↑</span> <span className="kbd">↓</span>{lt(' — по списку', ' — browse')}</span>
+      <span><span className="kbd">/</span>{lt(' — поиск', ' — search')}</span>
+      <span style={{ marginLeft: 'auto' }}>{num(shown.length)} {lt('из', 'of')} {num(orders.length)}</span>
     </div>
   </>;
 
   // key={sel} обязателен: иначе поля «изменить цену» и «срок» остались бы от прошлого заказа.
   const detail = sel
     ? <OrderDetail key={sel} id={sel} onChanged={refresh} />
-    : <PickOne what="заказ" />;
+    : <PickOne what={lt('заказ', 'an order')} />;
 
   return <>
     <Split width={1130} list={listPane} detail={detail} />
@@ -353,11 +354,11 @@ function OrderDetail({ id, onChanged }) {
   // в чат заказа. Обновляем тихо — набранная цена, срок и текст сообщения не сбрасываются.
   const d = useApi('adminOrder', [id], [id], { auto: 7000 });
 
-  if (d.loading && !d.data) return <Loading what="Открываю заказ…" />;
+  if (d.loading && !d.data) return <Loading what={lt('Открываю заказ…', 'Opening order…')} />;
   // Ошибка фонового обновления не должна стирать открытую карточку: бот мог перезапускаться.
   if (d.err && !d.data) return <ErrBox err={d.err} onRetry={d.reload} />;
   const o = d.data && d.data.order;
-  if (!o) return <Empty t="Заказ не найден" />;
+  if (!o) return <Empty t={lt('Заказ не найден', 'Order not found')} />;
 
   const after = () => { d.reload(); onChanged(); };
   // Права роли (A4): у оператора карточка приезжает без цен, счетов, баланса и себестоимости —
@@ -570,7 +571,7 @@ function ModelSec({ o, lightbox, after, toast }) {
   useEffect(() => { setShow3d(canShow3D(o)); setOpen3d(false); setEditMat(false); }, [o.id]);
   const url3d = show3d ? API.adminOrderFileUrl(o.id) : '';
   const ccss = o.colors_css || [];
-  return <Sec t={<span><DIcon n="grid" size={13} /> Модель</span>}>
+  return <Sec t={<span><DIcon n="grid" size={13} />{lt('Модель', 'Model')}</span>}>
     {o.preview ? <div className="od-preview-wrap">
       <img className="od-preview" src={o.preview} alt="" onClick={() => lightbox(o.preview)} />
       {show3d && url3d ? <button type="button" className="view3d-btn"
@@ -1038,7 +1039,7 @@ function StatusSec({ o, after, toast, canMoney = true }) {
     } catch (e) { toast(e.message, { kind: 'warn2' }); }
   };
 
-  return <Sec t={<span><DIcon n="check" size={13} /> {canMoney ? 'Статус и оплата' : 'Статус'}</span>}>
+  return <Sec t={<span><DIcon n="check" size={13} /> {canMoney ? 'Статус и оплата' : lt('Статус', 'Status')}</span>}>
     <div className="stchips">
       {FLOW.map((k) => <button key={k} className={'chip' + (o.status === k ? ' on' : '')}
         onClick={() => set(k)}>{ST[k].l}</button>)}
@@ -1677,7 +1678,7 @@ function OrderChat({ o, after }) {
     <div className="chat-h">
       <div className="avatar">{String(o.user || '?').trim().charAt(0).toUpperCase()}</div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="nm">{o.user || 'Клиент'}</div>
+        <div className="nm">{o.user || lt('Клиент', 'Customer')}</div>
         <div className="st">чат заказа #{o.id} · уходит клиенту в Telegram</div>
       </div>
     </div>
@@ -1736,7 +1737,7 @@ function CreateOrderDrawer({ onClose, onDone }) {
       <button className="db line" onClick={onClose}>Отмена</button>
     </>}>
     <div className="fgap">
-      <Field l="Клиент">
+      <Field l={lt('Клиент', 'Customer')}>
         <select className="sel" value={f.user_id} onChange={(e) => set('user_id', e.target.value)}>
           <option value="">— выберите —</option>
           {((clients.data && clients.data.clients) || []).map((c) =>
@@ -1917,7 +1918,7 @@ function BatchCalcDrawer({ onClose }) {
         Вставьте сообщение клиента целиком — ссылки найдутся сами. Каждая модель считается
         параметрами по умолчанию, 1 шт. Потом снимите галочки с лишнего и отправьте расчёт.
       </div>
-      <Field l="Клиент">
+      <Field l={lt('Клиент', 'Customer')}>
         <select className="sel" value={userId} onChange={(e) => setUserId(e.target.value)}>
           <option value="">— выберите —</option>
           {cl.map((c) => <option key={c.uid} value={c.uid}>{c.name}</option>)}

@@ -8,6 +8,7 @@
 // кнопка (pr.can('exclude_object' | 'bed_mesh' | 'live_tune' | 'gcode' | 'slot_edit')).
 
 import { DIcon } from '../icons.jsx';
+import { lt } from '../language.js';
 import { AppCtx, Empty, Drawer } from '../ui.jsx';
 import { call, useApi } from '../api.jsx';
 import { minutes as fmtMin, grams as fmtG } from '../fmt.jsx';
@@ -837,14 +838,14 @@ export function QuickActions({ pr }) {
     try { const v = JSON.parse(safeLS.get(QA_KEY, '')); return Array.isArray(v) && v.length ? v.slice(0, 4) : QA_DEFAULT; } catch (e) { return QA_DEFAULT; }
   });
   const catalog = useMemo(() => {
-    const out = list.map((p, i) => ({ k: `heat:${i}`, l: `Прогрев ${p.name}`, ic: 'flame',
+    const out = list.map((p, i) => ({ k: `heat:${i}`, l: lt(`Прогрев ${p.name}`, `Preheat ${p.name}`), ic: 'flame',
       fn: async () => { await call('adminPrinterHeat', 'extruder', p.nozzle); await call('adminPrinterHeat', 'heater_bed', p.bed); return {}; },
-      ok: `Прогрев ${p.name}: ${p.nozzle}/${p.bed}°`, idleOnly: true }));
+      ok: lt(`Прогрев ${p.name}: ${p.nozzle}/${p.bed}°`, `Preheat ${p.name}: ${p.nozzle}/${p.bed}°`), idleOnly: true }));
     return out.concat([
-      { k: 'off:heaters', l: 'Выкл. нагрев', ic: 'flame', fn: () => call('adminPrinterOff', 'heaters'), ok: 'Нагрев выключен' },
-      { k: 'off:all', l: 'Всё выключить', ic: 'stop', fn: () => call('adminPrinterOff', 'all'), ok: 'Нагрев и обдув выключены', idleOnly: true },
-      { k: 'home', l: 'Парковка', ic: 'grid', fn: () => call('adminPrinterHome', 'xyz'), ok: 'Парковка осей', idleOnly: true },
-      { k: 'light', l: 'Свет', ic: 'sun', fn: () => call('adminPrinterControl', 'light', !(pr && pr.light)), ok: 'Свет переключён' },
+      { k: 'off:heaters', l: lt('Выкл. нагрев', 'Turn off heaters'), ic: 'flame', fn: () => call('adminPrinterOff', 'heaters'), ok: lt('Нагрев выключен', 'Heaters off') },
+      { k: 'off:all', l: lt('Всё выключить', 'Turn everything off'), ic: 'stop', fn: () => call('adminPrinterOff', 'all'), ok: lt('Нагрев и обдув выключены', 'Heaters and fans off'), idleOnly: true },
+      { k: 'home', l: lt('Парковка', 'Home axes'), ic: 'grid', fn: () => call('adminPrinterHome', 'xyz'), ok: lt('Парковка осей', 'Homing axes'), idleOnly: true },
+      { k: 'light', l: lt('Свет', 'Light'), ic: 'sun', fn: () => call('adminPrinterControl', 'light', !(pr && pr.light)), ok: lt('Свет переключён', 'Light toggled') },
     ]);
   }, [list, pr && pr.light]);   // eslint-disable-line
   if (!pr || !pr.online || !pr.can('move')) return null;
@@ -855,17 +856,17 @@ export function QuickActions({ pr }) {
     return next;
   });
   return <>
-    <div className="lab" style={{ marginTop: 16 }}><DIcon n="bolt" size={14} />Быстрые действия
-      <span className="r"><button className="db sm line" onClick={() => setEdit(!edit)}>{edit ? 'Готово' : 'Настроить'}</button></span></div>
+    <div className="lab" style={{ marginTop: 16 }}><DIcon n="bolt" size={14} />{lt('Быстрые действия', 'Quick actions')}
+      <span className="r"><button className="db sm line" onClick={() => setEdit(!edit)}>{edit ? lt('Готово', 'Done') : lt('Настроить', 'Configure')}</button></span></div>
     {edit ? <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {catalog.map((c) => <button key={c.k} className="db sm line" onClick={() => toggle(c.k)}
         style={keys.includes(c.k) ? { borderColor: 'var(--accent)', color: 'var(--accent)' } : undefined}>{c.l}</button>)}
-      <div className="hint" style={{ width: '100%' }}>до четырёх кнопок · хранится в этом браузере</div>
+      <div className="hint" style={{ width: '100%' }}>{lt('до четырёх кнопок · хранится в этом браузере', 'Up to four buttons. Saved in this browser.')}</div>
     </div> : <div className="pctl wrap tight">
       {shown.map((c) => <button key={c.k} className="db sm soft"
-        disabled={c.idleOnly && pr.printing} title={c.idleOnly && pr.printing ? 'недоступно во время печати' : ''}
+        disabled={c.idleOnly && pr.printing} title={c.idleOnly && pr.printing ? lt('недоступно во время печати', 'Unavailable while printing') : ''}
         onClick={() => run(c.ok, c.fn)}><DIcon n={c.ic} size={14} />{c.l}</button>)}
-      {!shown.length ? <div className="hint">Нажмите «Настроить» и выберите кнопки.</div> : null}
+      {!shown.length ? <div className="hint">{lt('Нажмите «Настроить» и выберите кнопки.', 'Select Configure and choose your buttons.')}</div> : null}
     </div>}
   </>;
 }

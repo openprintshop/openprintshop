@@ -2,10 +2,11 @@
 // и калькулятор. Считает ВСЕГДА сервер: надбавка за объём, стол и округление прячутся
 // внутрь машинного времени, поэтому на клиенте цифры не сойдутся с реальной сметой.
 
+import { english, lt } from '../language.js';
 import { DIcon } from '../icons.jsx';
 import { AppCtx, Sec, Field, Drawer } from '../ui.jsx';
 import { call, useApi } from '../api.jsx';
-import { num, dateOnly } from '../fmt.jsx';
+import { num, dateOnly, curSym } from '../fmt.jsx';
 import { Screen, ABtn, Toggle, useConfirm } from '../parts.jsx';
 import { OPERATIONAL_KEYS } from './settings.jsx';
 
@@ -17,6 +18,21 @@ const { useState, useContext, useEffect } = React;
 function pricingOnly(group) {
   if (!group) return group;
   return { ...group, order: (group.order || []).filter((k) => !OPERATIONAL_KEYS.has(k)) };
+}
+
+function settingLabel(key, label) {
+  if (!english) return label;
+  if (key === 'machine_rate') return `Machine time rate (${curSym()}/h)`;
+  if (key === 'setup_fee') return `Setup fee (${curSym()})`;
+  const labels = {
+    failure_rate_pct: 'Failure allowance (%)',
+    profit_margin_pct: 'Markup (%)',
+    volume_threshold_cm3: 'Large model volume threshold (cm³, 0 to disable)',
+    volume_surcharge_pct: 'Large model surcharge per additional threshold (%)',
+    business_name: 'Shop name',
+    business_contact: 'Contact details',
+  };
+  return Object.hasOwn(labels, key) ? labels[key] : label;
 }
 
 // Акцентный процент скидки. В макете он задан инлайном (класса под него нет), поэтому
@@ -45,9 +61,9 @@ export function PricingScreen() {
       <Screen state={s}>{(data) => <>
         {/* операционные тумблеры/пороги (догон, срочность, DFM, слайс/санация) переехали
             на экран «Настройки» — здесь оставляем только ставки и наценку, чтобы не дублировать */}
-        <SetGroup title="Ставки и наценка" ic="coin" group={pricingOnly(data.pricing)} onSaved={s.reload}
-          right={<button className="ib" title="Обновить" onClick={reloadAll}><DIcon n="refresh" size={16} /></button>} />
-        {data.texts ? <SetGroup title="Реквизиты в смете" ic="doc" group={data.texts} text onSaved={s.reload} /> : null}
+        <SetGroup title={lt('Ставки и наценка', 'Rates & markup')} ic="coin" group={pricingOnly(data.pricing)} onSaved={s.reload}
+          right={<button className="ib" title={lt('Обновить', 'Refresh')} onClick={reloadAll}><DIcon n="refresh" size={16} /></button>} />
+        {data.texts ? <SetGroup title={lt('Реквизиты в смете', 'Quote details')} ic="doc" group={data.texts} text onSaved={s.reload} /> : null}
       </>}</Screen>
     </div>
 
@@ -60,10 +76,10 @@ export function PricingScreen() {
       <div className="card" style={{ flex: '0 0 auto', flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <DIcon n="calc" size={22} style={{ color: 'var(--accent)', flexShrink: 0 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <b>Калькулятор цены</b>
-          <div className="hint" style={{ margin: 0 }}>смета без заказа — граммы, время, скидка</div>
+          <b>{lt('Калькулятор цены', 'Price calculator')}</b>
+          <div className="hint" style={{ margin: 0 }}>{lt('смета без заказа — граммы, время, скидка', 'Quote from material weight, print time, and discount')}</div>
         </div>
-        <button className="db soft" onClick={() => setDrawer('calc')}>Открыть</button>
+        <button className="db soft" onClick={() => setDrawer('calc')}>{lt('Открыть', 'Open')}</button>
       </div>
     </div>
 
@@ -92,14 +108,14 @@ function SetGroup({ title, ic, group, onSaved, text, right }) {
   const save = async (k, label, value) => {
     await call('adminSetting', { key: k, kind: text ? 'text' : 'num', value });
     drop(k);
-    toast('Сохранено: ' + label, { kind: 'ok', ms: 2500 });
+    toast(lt('Сохранено: ', 'Saved: ') + label, { kind: 'ok', ms: 2500 });
     onSaved();
   };
 
   return <Sec card t={title} ic={ic} right={right} style={{ flex: '0 0 auto' }}>
     {(group.order || []).map((k) => {
       const cur = k in edit ? edit[k] : vals[k];
-      const label = (group.labels || {})[k] || k;
+      const label = settingLabel(k, (group.labels || {})[k] || k);
       // Тумблеры 0/1 — переключателем .sw, а не числовым полем: смысл у них булев.
       const isToggle = !text && (vals[k] === 0 || vals[k] === 1) && /^(slicing_enabled|sanitize_3mf|time_prediction)$/.test(k);
       return <div key={k} className="setrow">
@@ -115,7 +131,7 @@ function SetGroup({ title, ic, group, onSaved, text, right }) {
               <input className="inp" type={text ? 'text' : 'number'} step="0.01"
                 style={{ width: text ? 300 : 150 }} value={cur ?? ''}
                 onChange={(e) => setEdit({ ...edit, [k]: text ? e.target.value : Number(e.target.value) })} />
-              <button className="ib" title="Сохранить" style={k in edit ? DIRTY : undefined}
+              <button className="ib" title={lt('Сохранить', 'Save')} style={k in edit ? DIRTY : undefined}
                 disabled={!(k in edit)}
                 onClick={() => save(k, label, edit[k]).catch((e) => toast(e.message, { kind: 'warn2' }))}>
                 <DIcon n="check" size={15} />
@@ -131,13 +147,13 @@ function TiersSec({ tiers, onSaved }) {
   const confirm = useConfirm();
   const [qty, setQty] = useState('');
   const [pct, setPct] = useState('');
-  return <Sec card t="Скидки за объём" ic="tag" style={{ flex: '0 0 auto' }}>
+  return <Sec card t={lt('Скидки за объём', 'Volume discounts')} ic="tag" style={{ flex: '0 0 auto' }}>
     {tiers.length
       ? tiers.map((t) => <div key={t.id} className="setrow">
-          <span className="sl">от <b className="mono">{num(t.min_qty)}</b> шт</span>
+          <span className="sl">{lt('от', 'From')} <b className="mono">{num(t.min_qty)}</b> {lt('шт', 'pcs')}</span>
           <span className="mono" style={PCT}>−{t.pct}%</span>
-          <button className="ib danger" title="Удалить порог" onClick={() => confirm('Удалить порог?',
-            `Скидка −${t.pct}% от ${t.min_qty} шт будет удалена.`,
+          <button className="ib danger" title={lt('Удалить порог', 'Delete tier')} onClick={() => confirm(lt('Удалить порог?', 'Delete this tier?'),
+            lt(`Скидка −${t.pct}% от ${t.min_qty} шт будет удалена.`, `The ${t.pct}% discount for ${t.min_qty} or more items will be removed.`),
             async () => {
               try {
                 await call('adminDiscount', { action: 'del_tier', id: t.id });
@@ -147,14 +163,14 @@ function TiersSec({ tiers, onSaved }) {
             <DIcon n="trash" size={15} />
           </button>
         </div>)
-      : <div className="hint">Порогов пока нет — скидка за тираж не начисляется.</div>}
+      : <div className="hint">{lt('Порогов пока нет — скидка за тираж не начисляется.', 'No volume discount tiers yet.')}</div>}
     {/* кнопка вне .frow: там flex:1 растянул бы её наравне с полями */}
     <div style={{ display: 'flex', gap: 9, marginTop: 10 }}>
-      <input className="inp mono" type="number" min="2" value={qty} placeholder="от шт"
+      <input className="inp mono" type="number" min="2" value={qty} placeholder={lt('от шт', 'Min. quantity')}
         onChange={(e) => setQty(e.target.value)} />
       <input className="inp mono" type="number" min="1" max="90" value={pct} placeholder="−%"
         onChange={(e) => setPct(e.target.value)} />
-      <ABtn kind="soft sm" icon="plus" title="Добавить порог" style={{ flexShrink: 0 }}
+      <ABtn kind="soft sm" icon="plus" title={lt('Добавить порог', 'Add tier')} style={{ flexShrink: 0 }}
         disabled={!qty || !pct} onClick={async () => {
           try {
             await call('adminDiscount', { action: 'add_tier', min_qty: Number(qty), pct: Number(pct) });
@@ -176,22 +192,22 @@ function OptionsSec({ options, onSaved }) {
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [perPart, setPerPart] = useState(false);
-  return <Sec card t="Опции постобработки" ic="tag" style={{ flex: '0 0 auto' }}>
+  return <Sec card t={lt('Опции постобработки', 'Finishing services')} ic="tag" style={{ flex: '0 0 auto' }}>
     {options.length
       ? options.map((o) => <div key={o.id} className="setrow">
-          <span className="sl"><b>{o.name}</b>{o.per_part ? <span className="hint" style={{ marginLeft: 6 }}>за деталь</span> : null}</span>
-          <span className="mono" style={PCT}>+{num(o.price)}{o.per_part ? '/дет.' : ''}</span>
-          <button className="ib" title={o.per_part ? 'Сделать ценой за заказ' : 'Сделать ставкой за деталь'}
+          <span className="sl"><b>{o.name}</b>{o.per_part ? <span className="hint" style={{ marginLeft: 6 }}>{lt('за деталь', 'Per part')}</span> : null}</span>
+          <span className="mono" style={PCT}>+{num(o.price)}{o.per_part ? lt('/дет.', '/part') : ''}</span>
+          <button className="ib" title={o.per_part ? lt('Сделать ценой за заказ', 'Charge per order') : lt('Сделать ставкой за деталь', 'Charge per part')}
             onClick={async () => {
               try {
                 await call('adminOption', { action: 'update', id: o.id, per_part: o.per_part ? 0 : 1 });
-                toast(o.per_part ? 'Теперь цена за заказ' : 'Теперь ставка за деталь', { kind: 'ok' }); onSaved();
+                toast(o.per_part ? lt('Теперь цена за заказ', 'Price now applies per order') : lt('Теперь ставка за деталь', 'Rate now applies per part'), { kind: 'ok' }); onSaved();
               } catch (e) { toast(e.message, { kind: 'warn2' }); }
             }}>
             <DIcon n="grid" size={15} />
           </button>
-          <button className="ib danger" title="Удалить услугу" onClick={() => confirm('Удалить услугу?',
-            `«${o.name}» (+${o.price}${o.per_part ? '/дет.' : ''}) больше не будет предлагаться клиентам. Прошлые заказы не изменятся.`,
+          <button className="ib danger" title={lt('Удалить услугу', 'Remove service')} onClick={() => confirm(lt('Удалить услугу?', 'Remove this service?'),
+            `«${o.name}» (+${o.price}${o.per_part ? lt('/дет.', '/part') : ''}) больше не будет предлагаться клиентам. Прошлые заказы не изменятся.`,
             async () => {
               try {
                 await call('adminOption', { action: 'del', id: o.id });
@@ -201,18 +217,18 @@ function OptionsSec({ options, onSaved }) {
             <DIcon n="trash" size={15} />
           </button>
         </div>)
-      : <div className="hint">Услуг пока нет — добавьте, чтобы клиенты могли выбрать их в заказе.</div>}
+      : <div className="hint">{lt('Услуг пока нет — добавьте, чтобы клиенты могли выбрать их в заказе.', 'Add services for customers to choose at checkout.')}</div>}
     <div style={{ display: 'flex', gap: 9, marginTop: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-      <input className="inp" value={name} placeholder="Название (Шлифовка)" style={{ flex: 1, minWidth: 140 }}
+      <input className="inp" value={name} placeholder={lt('Название (Шлифовка)', 'Name (e.g., Sanding)')} style={{ flex: 1, minWidth: 140 }}
         onChange={(e) => setName(e.target.value)} />
       <input className="inp mono" type="number" min="0" step="0.01" value={price}
-        placeholder={perPart ? 'цена/дет.' : 'цена'}
+        placeholder={perPart ? lt('цена/дет.', 'Price per part') : lt('цена', 'Price')}
         style={{ width: 90, flex: '0 0 auto' }} onChange={(e) => setPrice(e.target.value)} />
       <label className="hint" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, cursor: 'pointer', flex: '0 0 auto' }}>
         <input type="checkbox" checked={perPart} onChange={(e) => setPerPart(e.target.checked)} />
-        за деталь
+        {lt('за деталь', 'Per part')}
       </label>
-      <ABtn kind="soft sm" icon="plus" title="Добавить услугу" style={{ flexShrink: 0 }}
+      <ABtn kind="soft sm" icon="plus" title={lt('Добавить услугу', 'Add service')} style={{ flexShrink: 0 }}
         disabled={!name.trim() || price === ''} onClick={async () => {
           try {
             await call('adminOption', { action: 'add', name: name.trim(), price: Number(price), per_part: perPart ? 1 : 0 });
@@ -221,7 +237,8 @@ function OptionsSec({ options, onSaved }) {
         }} />
     </div>
     <div className="hint" style={{ marginTop: 6 }}>
-      «За деталь» — итог услуги = ставка × число отдельных деталей модели × тираж (например, склейка 0,20/дет.).
+      {lt('«За деталь» — итог услуги = ставка × число отдельных деталей модели × тираж (например, склейка 0,20/дет.).',
+        'Per-part pricing multiplies the rate by the number of parts in the model and the order quantity.')}
     </div>
   </Sec>;
 }
@@ -240,7 +257,7 @@ function PersonalSec({ users, customers, onSaved }) {
       action: 'add_user', uid: Number(uid), pct: Number(pct), name: name.trim(),
     });
     setUid(''); setPct(''); setName('');
-    toast('Скидка выдана', { kind: 'ok' }); onSaved();
+    toast(lt('Скидка выдана', 'Discount added'), { kind: 'ok' }); onSaved();
   };
 
   // Выбор из списка заказчиков лишь подставляет id и имя в те же поля — дальше
@@ -251,28 +268,28 @@ function PersonalSec({ users, customers, onSaved }) {
     setName(c ? (c.name || '') : '');
   };
 
-  return <Sec card t="Персональные скидки" ic="star" style={{ flex: '0 0 auto' }}>
+  return <Sec card t={lt('Персональные скидки', 'Customer discounts')} ic="star" style={{ flex: '0 0 auto' }}>
     {users.length
       ? users.map((u) => <div key={u.uid} className="setrow">
           <span className="sl" style={{ cursor: 'pointer' }} onClick={() => nav('clients', { sel: u.uid })}>
             <b>{u.name || 'id ' + u.uid}</b> <span className="mono" style={{ fontSize: 11, color: 'var(--faint)' }}>id {u.uid}</span>
           </span>
           <span className="mono" style={PCT}>−{u.pct}%</span>
-          <button className="ib danger" title="Снять скидку" onClick={() => confirm('Снять скидку?',
+          <button className="ib danger" title={lt('Снять скидку', 'Remove discount')} onClick={() => confirm(lt('Снять скидку?', 'Remove this discount?'),
             `${u.name || 'id ' + u.uid} перестанет получать −${u.pct}% на заказы.`,
             // диалог подтверждения не ловит исключения сам, поэтому try/catch тут обязателен —
             // иначе отказ сервера остался бы невидимым для мастера
             async () => {
               try {
                 await call('adminDiscount', { action: 'del_user', uid: u.uid });
-                toast('Скидка снята', { kind: 'ok' }); onSaved();
+                toast(lt('Скидка снята', 'Discount removed'), { kind: 'ok' }); onSaved();
               } catch (e) { toast(e.message, { kind: 'warn2' }); }
-            }, 'Снять')}><DIcon n="trash" size={15} /></button>
+            }, lt('Снять', 'Remove'))}><DIcon n="trash" size={15} /></button>
         </div>)
-      : <div className="hint">Персональных скидок нет.</div>}
+      : <div className="hint">{lt('Персональных скидок нет.', 'No customer discounts.')}</div>}
     <div style={{ display: 'flex', gap: 9, marginTop: 10 }}>
       <select className="sel" style={{ flex: 1 }} value={uid} onChange={(e) => pick(e.target.value)}>
-        <option value="">клиент из заказов…</option>
+        <option value="">{lt('клиент из заказов…', 'Select a customer…')}</option>
         {customers.map((c) => <option key={c.uid} value={c.uid}>{c.name || 'id ' + c.uid}</option>)}
       </select>
     </div>
@@ -281,11 +298,11 @@ function PersonalSec({ users, customers, onSaved }) {
     <div style={{ display: 'flex', gap: 9, marginTop: 9 }}>
       <input className="inp mono" inputMode="numeric" value={uid} placeholder="Telegram ID"
         style={{ width: 130, flex: '0 0 auto' }} onChange={(e) => setUid(e.target.value.replace(/\D/g, ''))} />
-      <input className="inp" value={name} placeholder="Имя (необязательно)" style={{ flex: 1 }}
+      <input className="inp" value={name} placeholder={lt('Имя (необязательно)', 'Name (optional)')} style={{ flex: 1 }}
         onChange={(e) => setName(e.target.value)} />
       <input className="inp mono" type="number" min="1" max="90" value={pct} placeholder="−%"
         style={{ width: 80, flex: '0 0 auto' }} onChange={(e) => setPct(e.target.value)} />
-      <ABtn kind="soft sm" icon="plus" title="Выдать скидку" style={{ flexShrink: 0 }}
+      <ABtn kind="soft sm" icon="plus" title={lt('Выдать скидку', 'Add discount')} style={{ flexShrink: 0 }}
         disabled={!uid || !pct} onClick={() => add().catch((e) => toast(e.message, { kind: 'warn2' }))} />
     </div>
   </Sec>;
@@ -296,18 +313,18 @@ function PromosSec({ promos, onSaved }) {
   const confirm = useConfirm();
   const [f, setF] = useState({ code: '', pct: '', days: '', max: '' });
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-  return <Sec card t="Промокоды" ic="gift" style={{ flex: '0 0 auto' }}>
+  return <Sec card t={lt('Промокоды', 'Promo codes')} ic="gift" style={{ flex: '0 0 auto' }}>
     {/* форма сверху: код создают чаще, чем правят список */}
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 76px 76px 76px auto', gap: 9, marginBottom: 14 }}>
-      <input className="inp mono" value={f.code} placeholder="КОД" style={{ textTransform: 'uppercase' }}
+      <input className="inp mono" value={f.code} placeholder={lt('КОД', 'CODE')} style={{ textTransform: 'uppercase' }}
         onChange={(e) => set('code', e.target.value.toUpperCase())} />
       <input className="inp mono" type="number" value={f.pct} placeholder="−%"
         onChange={(e) => set('pct', e.target.value)} />
-      <input className="inp mono" type="number" value={f.days} placeholder="дней"
+      <input className="inp mono" type="number" value={f.days} placeholder={lt('дней', 'Days')}
         onChange={(e) => set('days', e.target.value)} />
-      <input className="inp mono" type="number" value={f.max} placeholder="лимит"
+      <input className="inp mono" type="number" value={f.max} placeholder={lt('лимит', 'Limit')}
         onChange={(e) => set('max', e.target.value)} />
-      <ABtn kind="soft sm" icon="plus" title="Создать промокод"
+      <ABtn kind="soft sm" icon="plus" title={lt('Создать промокод', 'Create promo code')}
         disabled={!f.code.trim() || !f.pct} onClick={async () => {
           try {
             await call('adminPromo', {
@@ -315,7 +332,7 @@ function PromosSec({ promos, onSaved }) {
               days: Number(f.days) || 0, max_uses: Number(f.max) || 0,
             });
             setF({ code: '', pct: '', days: '', max: '' });
-            toast('Промокод создан', { kind: 'ok' }); onSaved();
+            toast(lt('Промокод создан', 'Promo code created'), { kind: 'ok' }); onSaved();
           } catch (e) { toast(e.message, { kind: 'warn2' }); }
         }} />
     </div>
@@ -327,11 +344,11 @@ function PromosSec({ promos, onSaved }) {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="mono" style={{ fontWeight: 700, letterSpacing: 1 }}>{p.code}</div>
             <div className="hint" style={{ margin: 0 }}>
-              {p.expires_at ? 'до ' + dateOnly(p.expires_at) : 'бессрочно'}
-              {' · использован '}{num(p.uses)} / {p.max_uses ? num(p.max_uses) : '∞'}
+              {p.expires_at ? lt('до ', 'Until ') + dateOnly(p.expires_at) : lt('бессрочно', 'No expiration')}
+              {lt(' · использован ', ' · Used ')}{num(p.uses)} / {p.max_uses ? num(p.max_uses) : '∞'}
             </div>
           </div>
-          <button className="ib danger" title="Удалить" onClick={() => confirm('Удалить промокод?',
+          <button className="ib danger" title={lt('Удалить', 'Delete')} onClick={() => confirm(lt('Удалить промокод?', 'Delete this promo code?'),
             `Код ${p.code} перестанет работать.`,
             async () => {
               try {
@@ -342,7 +359,7 @@ function PromosSec({ promos, onSaved }) {
             <DIcon n="trash" size={15} />
           </button>
         </div>)
-      : <div className="hint">Промокодов нет.</div>}
+      : <div className="hint">{lt('Промокодов нет.', 'No promo codes.')}</div>}
   </Sec>;
 }
 
@@ -404,28 +421,28 @@ function CalcDrawer({ onClose, pre = {} }) {
     {list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
   </>;
 
-  return <Drawer title="Калькулятор цены" sub="та же формула, что и в заказах" onClose={onClose}
-    footer={<ABtn kind="full" onClick={calc}>Рассчитать</ABtn>}>
+  return <Drawer title={lt('Калькулятор цены', 'Price calculator')} sub={lt('та же формула, что и в заказах', 'Uses the order pricing formula')} onClose={onClose}
+    footer={<ABtn kind="full" onClick={calc}>{lt('Рассчитать', 'Calculate')}</ABtn>}>
     {/* всё тело — один .fgap, группы полей — .frow: так свёрстан drawer макета */}
     <div className="fgap">
       <div className="stchips">
-        <button className={'chip' + (multi ? '' : ' on')} onClick={() => { setMulti(false); setRes(null); }}>Один цвет</button>
-        <button className={'chip' + (multi ? ' on' : '')} onClick={() => { setMulti(true); setRes(null); }}>Многоцвет</button>
+        <button className={'chip' + (multi ? '' : ' on')} onClick={() => { setMulti(false); setRes(null); }}>{lt('Один цвет', 'Single color')}</button>
+        <button className={'chip' + (multi ? ' on' : '')} onClick={() => { setMulti(true); setRes(null); }}>{lt('Многоцвет', 'Multicolor')}</button>
       </div>
 
       {!multi
         ? <>
             <div className="frow">
-              <Field l="Граммы">
+              <Field l={lt('Граммы', 'Grams')}>
                 <input className="inp mono" type="number" value={one.grams}
                   onChange={(e) => setOne((s) => ({ ...s, grams: e.target.value }))} />
               </Field>
-              <Field l="Цена за кг">
+              <Field l={lt('Цена за кг', 'Price per kg')}>
                 <input className="inp mono" type="number" value={one.price_per_kg}
                   onChange={(e) => setOne((s) => ({ ...s, price_per_kg: e.target.value }))} />
               </Field>
             </div>
-            <Field l="Из пластика">
+            <Field l={lt('Из пластика', 'Use material rate')}>
               <select className="sel" onChange={(e) => pickPlastic(0, e.target.value)}>{plasticOpts}</select>
             </Field>
           </>
@@ -438,12 +455,12 @@ function CalcDrawer({ onClose, pre = {} }) {
                   const n = colors.slice(); n[i] = { ...n[i], grams: e.target.value }; setColors(n);
                 }} />
               </Field>
-              <Field l="Цена за кг">
+              <Field l={lt('Цена за кг', 'Price per kg')}>
                 <input className="inp mono" type="number" value={c.price_per_kg} onChange={(e) => {
                   const n = colors.slice(); n[i] = { ...n[i], price_per_kg: e.target.value }; setColors(n);
                 }} />
               </Field>
-              <Field l="Из пластика">
+              <Field l={lt('Из пластика', 'Use material rate')}>
                 <select className="sel" onChange={(e) => pickPlastic(i, e.target.value)}>{plasticOpts}</select>
               </Field>
             </div>)}
@@ -454,19 +471,19 @@ function CalcDrawer({ onClose, pre = {} }) {
           </>}
 
       <div className="frow">
-        <Field l="Время: часы">
+        <Field l={lt('Время: часы', 'Print time: hours')}>
           <input className="inp mono" type="number" min="0" value={hrs} placeholder="0"
             onChange={(e) => setHrs(e.target.value)} />
         </Field>
-        <Field l="и минуты">
+        <Field l={lt('и минуты', 'Minutes')}>
           <input className="inp mono" type="number" min="0" max="59" value={mins} placeholder="0"
             onChange={(e) => setMins(e.target.value)} />
         </Field>
-        <Field l="Скидка, %">
+        <Field l={lt('Скидка, %', 'Discount (%)')}>
           <input className="inp mono" type="number" min="0" max="90" value={discount}
             onChange={(e) => setDiscount(e.target.value)} />
         </Field>
-        <Field l="Количество, шт">
+        <Field l={lt('Количество, шт', 'Quantity')}>
           <div className="stepper">
             <button className="ib" onClick={() => setQty(Math.max(1, Number(qty) - 1))}>−</button>
             <input className="inp mono" type="number" min="1" value={qty} style={{ width: 64 }}
@@ -483,7 +500,7 @@ function CalcDrawer({ onClose, pre = {} }) {
       <div className="hint" style={{ margin: 0 }}>Процент наценки задаётся слева, в «Ставках и наценке».</div>
 
       {res && res.bd ? <div className="sec" style={{ background: 'var(--bg)' }}>
-        <div className="lab">Смета</div>
+        <div className="lab">{lt('Смета', 'Quote')}</div>
         {(res.bd.rows || []).map((r, i) => <div key={i} className="bd-row">
           <span>{r.label}{r.sub ? <i> · {r.sub}</i> : null}</span>
           <b>{r.value}</b>

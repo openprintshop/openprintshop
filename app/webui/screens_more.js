@@ -1,5 +1,6 @@
 // screens_more.js — Orders, Cart, Collection, MyModels, Catalog, Help, Invite, Chat
 (function () {
+  var tr = window.PSLocale ? window.PSLocale.t : function (ru) { return ru; };
   var h = React.createElement;
   var useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
   var icon = window.icon, Lab = window.PS_Lab, API = window.API, Breakdown = window.PS_Breakdown;
@@ -14,7 +15,7 @@
     handed: 'check', deferred: 'clock' };
 
   function refreshBtn(fn) {
-    return h('button', { className: 'chip', style: { padding: '6px 11px', fontSize: 12.5 }, onClick: fn }, icon('refresh', { size: 14 }), ' Обновить');
+    return h('button', { className: 'chip', style: { padding: '6px 11px', fontSize: 12.5 }, onClick: fn }, icon('refresh', { size: 14 }), tr(' Обновить', ' Refresh'));
   }
 
   // ───────────────────────── ORDERS ─────────────────────────
@@ -43,18 +44,18 @@
         h('select', { className: 'input', value: value, onChange: onChange }, options));
     }
     return h('div', { className: 'card', style: { marginTop: 10, padding: 13 } },
-      sel('Пластик', f.plastic_id, function (e) { set('plastic_id', parseInt(e.target.value, 10)); },
+      sel(tr('Пластик', 'Material'), f.plastic_id, function (e) { set('plastic_id', parseInt(e.target.value, 10)); },
         plastics.map(function (p) { return h('option', { key: p.id, value: p.id }, p.name); })),
-      colors.length > 1 && sel('Цвет', f.color, function (e) { set('color', e.target.value); },
-        [h('option', { key: '_', value: '' }, '— любой —')].concat(colors.map(function (c) { return h('option', { key: c, value: c }, c); }))),
+      colors.length > 1 && sel(tr('Цвет', 'Color'), f.color, function (e) { set('color', e.target.value); },
+        [h('option', { key: '_', value: '' }, tr('— любой —', '— Any —'))].concat(colors.map(function (c) { return h('option', { key: c, value: c }, c); }))),
       // Качество/прочность клиент больше не выбирает (8c8199d1): в пересчёт уходят прежние
       // id из заказа (fs выше), профиль печати остаётся на мастере.
       h('label', { style: { display: 'block', marginTop: 9 } },
-        h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 4px' } }, 'Количество'),
+        h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 4px' } }, tr('Количество', 'Quantity')),
         h('input', { className: 'input mono', inputMode: 'numeric', value: f.qty, onChange: function (e) { set('qty', parseInt(e.target.value, 10) || 1); } })),
       h('button', { className: 'btn', style: { marginTop: 12 }, disabled: busy, onClick: save },
-        icon('refresh', { size: 17 }), busy ? ' Пересчитываю…' : ' Пересчитать и сохранить'),
-      h('p', { className: 'hint', style: { marginTop: 7 } }, 'Цена пересчитается по новым параметрам. Менять можно, пока заказ не взят в работу.'));
+        icon('refresh', { size: 17 }), busy ? tr(' Пересчитываю…', ' Updating price…') : tr(' Пересчитать и сохранить', ' Recalculate and save')),
+      h('p', { className: 'hint', style: { marginTop: 7 } }, tr('Цена пересчитается по новым параметрам. Менять можно, пока заказ не взят в работу.', 'The price updates with your choices. You can make changes until printing begins.')));
   }
 
   // Статус-трекер «как у доставки еды» (ux-simplification.md, идея 5):
@@ -66,7 +67,7 @@
     var done = (o.status === 'printed' || o.status === 'done');
     var stage = done ? 2 : (o.printing ? 1 : 0);
     var labels = [o.qpos ? ('в очереди · ' + o.qpos + '-й') : 'в очереди',
-                  o.printing ? 'печатается сейчас' : 'печать', 'готово'];
+                  o.printing ? 'печатается сейчас' : 'печать', tr('готово', 'Ready')];
     return h('div', { className: 'strack' }, labels.map(function (lb, i) {
       var cls = i < stage || (done && i === 2) ? ' done' : (i === stage ? ' cur' : '');
       return h('span', { key: i, className: 'st' + cls }, h('span', { className: 'dot' }), lb);
@@ -84,7 +85,7 @@
       h('button', { type: 'button', onClick: function () { setOpen(!open); },
         style: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent',
           border: 0, padding: 0, cursor: 'pointer', color: 'var(--muted)', fontSize: 12.5, fontWeight: 600 } },
-        icon('cal', { size: 14 }), open ? 'Скрыть историю' : 'История статусов',
+        icon('cal', { size: 14 }), open ? tr('Скрыть историю', 'Hide history') : tr('История статусов', 'Status history'),
         icon('chev', { size: 13, style: { transform: open ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' } })),
       open && h('div', { style: { marginTop: 8, paddingLeft: 3 } }, items.map(function (it, i) {
         var last = i === items.length - 1;
@@ -113,7 +114,7 @@
         h('div', null, h('span', { className: 'stbadge ' + (ST_CLASS[o.status] || 'st-new') }, icon(ST_ICON[o.status] || 'sparkle', { size: 12 }), ' ', o.status_label),
           o.status === 'in_progress' && o.due && h('span', { className: 'stbadge st-progress', style: { marginLeft: 6 } }, icon('cal', { size: 12 }), ' к ', o.due),
           o.unread > 0 && h('span', { className: 'stbadge st-new', style: { marginLeft: 6 } }, '💬 ', o.unread)),
-        h('div', { className: 'sub' }, o.plastic, ' · ', o.qty, ' шт'),
+        h('div', { className: 'sub' }, o.plastic, ' · ', o.qty, tr(' шт', ' pcs')),
         expanded && h('div', { className: 'sub' }, o.dims && h('span', null, h('span', { className: 'mono' }, o.dims), ' мм · '), h('span', { className: 'mono' }, o.grams), ' · ', h('span', { className: 'mono' }, o.time))),
       h('span', { style: { alignSelf: 'center', color: 'var(--faint)', flex: '0 0 auto', display: 'flex' } },
         icon('chev', { size: 17, style: { transform: expanded ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' } })));
@@ -127,7 +128,7 @@
     var shots = prints.filter(function (p) { return p.photo; });
     // Онлайн-оплата (A1): бейдж «оплачено» виден и в свёрнутой карточке — клиенту важно
     // сразу понимать, рассчитался он уже или нет.
-    var paidTag = o.paid ? h('span', { className: 'tag', style: { color: 'var(--price)', borderColor: 'var(--price-soft)' } }, icon('card'), ' оплачено') : null;
+    var paidTag = o.paid ? h('span', { className: 'tag', style: { color: 'var(--price)', borderColor: 'var(--price-soft)' } }, icon('card'), tr(' оплачено', ' Paid')) : null;
     if (!expanded) {
       return h('div', { className: 'order' }, head,
         h('div', { className: 'chiprow' },
@@ -138,7 +139,7 @@
             : o.printing ? h('span', { className: 'tag', style: { color: 'var(--price)', borderColor: 'var(--price-soft)' } }, icon('printer'), ' печатается') : null,
           // Отправление (A2) видно и в свёрнутой карточке: «уже выехало?» — первый вопрос клиента
           (o.track && (o.track.number || o.track.shipped_at))
-            ? h('span', { className: 'tag' }, '📮 ', (o.track.carrier_name || 'отправлено')) : null),
+            ? h('span', { className: 'tag' }, '📮 ', (o.track.carrier_name || tr('отправлено', 'Shipped'))) : null),
         lightbox);
     }
     return h('div', { className: 'order' },
@@ -151,24 +152,24 @@
       o.needs_response && h('div', { className: 'card', style: { marginTop: 10, padding: 12, background: 'var(--amber-soft)', borderColor: 'var(--amber-soft)' } },
         h('div', { style: { fontSize: 13, color: 'var(--amber)', fontWeight: 600 } },
           // первая цена заказа (досчитал ПК / назвал мастер при «оценит мастер») — не «изменил»
-          (o.status === 'invoiced' ? 'Мастер выставил счёт: ' : (o.first_price ? 'Цена посчитана: ' : 'Мастер изменил цену: ')), o.pending),
+          (o.status === 'invoiced' ? tr('Мастер выставил счёт: ', 'The shop sent an invoice: ') : (o.first_price ? tr('Цена посчитана: ', 'Quote ready: ') : tr('Мастер изменил цену: ', 'The shop updated the price: '))), o.pending),
         o.comment && h('div', { style: { fontSize: 12.5, color: 'var(--muted)', marginTop: 4 } }, o.comment),
-        o.status === 'invoiced' && h('div', { style: { fontSize: 12, color: 'var(--muted)', marginTop: 4 } }, 'Разверните «Из чего складывается цена» — там полный расчёт.'),
+        o.status === 'invoiced' && h('div', { style: { fontSize: 12, color: 'var(--muted)', marginTop: 4 } }, tr('Разверните «Из чего складывается цена» — там полный расчёт.', 'Open the price breakdown to see the full quote.')),
         h('div', { className: 'grid2', style: { gap: 8, marginTop: 10 } },
           // pending_minor — сумма, которую клиент видит: сервер не примет цену, если её успели поменять
-          h('button', { className: 'btn', style: { marginTop: 0, padding: 11 }, onClick: function () { app.respondPrice(o.id, true, o.pending_minor); } }, icon('check', { size: 16 }), ' Принять'),
-          h('button', { className: 'btn line', style: { marginTop: 0, padding: 11 }, onClick: function () { app.respondPrice(o.id, false); } }, icon('close', { size: 16 }), ' Отказаться'))),
+          h('button', { className: 'btn', style: { marginTop: 0, padding: 11 }, onClick: function () { app.respondPrice(o.id, true, o.pending_minor); } }, icon('check', { size: 16 }), tr(' Принять', ' Accept')),
+          h('button', { className: 'btn line', style: { marginTop: 0, padding: 11 }, onClick: function () { app.respondPrice(o.id, false); } }, icon('close', { size: 16 }), tr(' Отказаться', ' Decline')))),
       // цену считает ПК (очередь досчёта, Э0): клиенту честно, чего ждать и откуда придёт цена
       o.price_pending && o.price_note && h('div', { className: 'hint', style: { marginTop: 10 } }, '⏳ ', o.price_note, '.'),
       o.slicer_shot && h('div', { style: { marginTop: 10 } },
-        h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 5px' } }, 'Скрин из слайсера'),
+        h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 5px' } }, tr('Скрин из слайсера', 'Slicer screenshot')),
         h('img', { src: o.slicer_shot, alt: '', style: { width: '100%', borderRadius: 12, background: 'var(--bg-2)', cursor: 'zoom-in' },
           onClick: function () { setZoom(o.slicer_shot); } })),
       // Медиа всех печатей заказа (многостольный печатается в несколько заходов): скрины стола
       // галереей + таймлапс на каждую печать. Одиночный o.timelapse — фолбэк для старых заказов.
       shots.length > 0 && h('div', { style: { marginTop: 10 } },
         h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 5px' } },
-          '📸 Готовая печать на столе' + (shots.length > 1 ? ' (' + shots.length + ')' : '')),
+          tr('📸 Готовая печать на столе', '📸 Finished print') + (shots.length > 1 ? ' (' + shots.length + ')' : '')),
         h('div', { style: { display: 'grid', gridTemplateColumns: shots.length > 1 ? '1fr 1fr' : '1fr', gap: 6 } },
           shots.map(function (p, i) {
             return h('img', { key: i, src: p.photo, alt: '', loading: 'lazy',
@@ -178,7 +179,7 @@
       tls.map(function (p, i) {
         return h('div', { key: i, style: { marginTop: 10 } },
           h('div', { style: { fontSize: 11.5, color: 'var(--faint)', fontWeight: 600, margin: '0 2px 5px' } },
-            '🎬 Таймлапс печати' + (tls.length > 1 ? ' ' + (i + 1) + ' из ' + tls.length : '')),
+            tr('🎬 Таймлапс печати', '🎬 Print timelapse') + (tls.length > 1 ? ' ' + (i + 1) + tr(' из ', ' of ') + tls.length : '')),
           h('video', { src: p.timelapse, controls: true, playsInline: true, preload: 'metadata', style: { width: '100%', borderRadius: 12, background: '#000' } }));
       }),
       (o.qpos ? h('div', { className: 'chiprow' },
@@ -192,27 +193,27 @@
       // Онлайн-оплата (A1): заметная кнопка «Оплатить» — счёт откроется нативным окном
       // Telegram Payments поверх приложения (app.payOrder → openInvoice)
       o.payable && h('button', { className: 'btn', style: { marginTop: 10, padding: 12 },
-        onClick: function () { app.payOrder(o.id); } }, icon('card', { size: 16 }), ' Оплатить ', o.price),
+        onClick: function () { app.payOrder(o.id); } }, icon('card', { size: 16 }), tr(' Оплатить ', ' Pay '), o.price),
       o.breakdown && o.breakdown.rows && h('button', { onClick: function () { setShowBd(!showBd); },
         style: { marginTop: 9, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent',
           border: 0, padding: 0, cursor: 'pointer', color: 'var(--muted)', fontSize: 12.5, fontWeight: 600 } },
-        icon('receipt', { size: 14 }), showBd ? 'Скрыть расчётник' : 'Из чего складывается цена',
+        icon('receipt', { size: 14 }), showBd ? tr('Скрыть расчётник', 'Hide price breakdown') : tr('Из чего складывается цена', 'Price breakdown'),
         icon('chev', { size: 13, style: { transform: showBd ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' } })),
       showBd && o.breakdown && h(Breakdown, { bd: o.breakdown, title: false, gap: 8 }),
       // Нижний ряд действий. «Повторить» — primary и доступна на каждом повторяемом заказе
       // (единственное её место теперь здесь: с Главной кнопку убрали). «Смета» → PDF заказа.
       h('div', { className: 'acts' },
-        h('button', { onClick: function () { app.openChat(o.id, o.label); } }, icon('chat'), ' Чат', o.unread > 0 && h('span', { style: { marginLeft: 4, color: 'var(--accent)', fontWeight: 700 } }, '•', o.unread)),
-        o.breakdown && h('button', { onClick: function () { app.orderPdf(o.id); } }, icon('doc'), ' Смета'),
-        o.editable && h('button', { onClick: function () { setEditing(!editing); } }, icon('pencil'), editing ? ' Свернуть' : ' Изменить'),
-        o.cancellable && h('button', { className: 'warn', onClick: function () { app.cancelOrder(o.id); } }, icon('trash'), ' Отменить'),
-        o.repeatable && h('button', { className: 'primary', onClick: function () { app.useModel('order', o.id); } }, icon('repeat'), ' Повторить')),
+        h('button', { onClick: function () { app.openChat(o.id, o.label); } }, icon('chat'), tr(' Чат', ' Chat'), o.unread > 0 && h('span', { style: { marginLeft: 4, color: 'var(--accent)', fontWeight: 700 } }, '•', o.unread)),
+        o.breakdown && h('button', { onClick: function () { app.orderPdf(o.id); } }, icon('doc'), tr(' Смета', ' Quote')),
+        o.editable && h('button', { onClick: function () { setEditing(!editing); } }, icon('pencil'), editing ? tr(' Свернуть', ' Collapse') : tr(' Изменить', ' Edit')),
+        o.cancellable && h('button', { className: 'warn', onClick: function () { app.cancelOrder(o.id); } }, icon('trash'), tr(' Отменить', ' Cancel')),
+        o.repeatable && h('button', { className: 'primary', onClick: function () { app.useModel('order', o.id); } }, icon('repeat'), tr(' Повторить', ' Reorder'))),
       editing && h(OrderEditor, { o: o, app: app, onDone: function () { setEditing(false); } }),
       lightbox);
   }
 
   // Способ получения (B5) → человекочитаемая подпись в карточке заказа.
-  var DELIVERY_LABELS = { pickup: '🏬 Самовывоз', delivery: '🚚 Доставка' };
+  var DELIVERY_LABELS = { pickup: tr('🏬 Самовывоз', '🏬 Pickup'), delivery: tr('🚚 Доставка', '🚚 Delivery') };
 
   // Доставка и отправление в карточке заказа (A2) — ОДИН подкомпонент на два места: карточку
   // заказа-корзины и обычную карточку заказа (одиночный заказ тоже может ехать с доставкой,
@@ -227,13 +228,13 @@
       // Платная доставка: показываем, из чего сложился итог, — иначе сумма на карточке
       // не сходится с ценой позиций и выглядит ошибкой.
       d.delivery_cost && h('div', { key: 'c', className: 'sub' },
-        'Позиции ', d.items_total, ' + доставка ', d.delivery_cost),
+        tr('Позиции ', 'Items '), d.items_total, tr(' + доставка ', ' + delivery '), d.delivery_cost),
       // Отправление: номер и ссылка отслеживания там же, где клиент смотрит заказ.
       (track.number || track.shipped_at) && h('div', { key: 't', className: 'sub' }, '📮 ',
-        track.carrier_name || 'Отправлено',
+        track.carrier_name || tr('Отправлено', 'Shipped'),
         track.number ? h('b', { className: 'mono', style: { marginLeft: 4 } }, track.number) : null,
         track.url ? h('a', { href: track.url, target: '_blank', rel: 'noopener',
-          style: { marginLeft: 8, color: 'var(--accent)' } }, 'отследить') : null),
+          style: { marginLeft: 8, color: 'var(--accent)' } }, tr('отследить', 'Track shipment')) : null),
     ];
   }
 
@@ -249,7 +250,7 @@
         h('div', { className: 'top' },
           g.preview ? h('img', { className: 'th', src: g.preview, alt: '' }) : h('div', { className: 'th' }, icon('cart', { size: 20 })),
           h('div', { style: { flex: 1, minWidth: 0 } },
-            h('div', { className: 'nm' }, '🧺 Заказ · ', g.count, ' ', pluralRu(g.count, 'позиция', 'позиции', 'позиций')),
+            h('div', { className: 'nm' }, tr('🧺 Заказ · ', '🧺 Order · '), g.count, ' ', pluralRu(g.count, 'позиция', 'позиции', 'позиций')),
             statuses.length > 0 && h('div', { style: { marginTop: 3 } }, statuses.map(function (s, i) {
               return h('span', { key: i, className: 'stbadge ' + (ST_CLASS[s.status] || 'st-new'), style: { marginRight: 6, marginBottom: 3 } },
                 icon(ST_ICON[s.status] || 'sparkle', { size: 12 }), ' ', s.label);
@@ -263,14 +264,14 @@
   function Orders(props) {
     var app = props.app, orders = app.orders || [];
     return h('div', { className: 'screen' },
-      h(Lab, { right: refreshBtn(function () { app.reloadOrders(); }) }, 'Мои заказы'),
+      h(Lab, { right: refreshBtn(function () { app.reloadOrders(); }) }, tr('Мои заказы', 'My orders')),
       // «Новый расчёт» всегда означает одно: Главная с зоной приёма (IA-редизайн, проблема #4)
       h('button', { className: 'btn soft', style: { marginTop: 0, marginBottom: 12 }, onClick: function () { app.goTab('hub'); } },
-        icon('plus', { size: 17 }), ' Новый расчёт'),
+        icon('plus', { size: 17 }), tr(' Новый расчёт', ' New quote')),
       orders.length === 0 && h('div', { className: 'empty' }, icon('receipt', { size: 46 }),
-        h('div', null, 'Заказов пока нет.'),
+        h('div', null, tr('Заказов пока нет.', 'You have no orders yet.')),
         h('button', { className: 'btn line', style: { marginTop: 14, width: 'auto', padding: '0 18px' },
-          onClick: function () { app.go('custom'); } }, icon('chat', { size: 16 }), ' Вопрос мастеру')),
+          onClick: function () { app.go('custom'); } }, icon('chat', { size: 16 }), tr(' Вопрос мастеру', ' Ask the shop'))),
       // заказ-корзина (B5) приходит одной записью { group:true, items:[…] } — рендерим карточкой-группой
       orders.map(function (o) {
         // group === true — карточка-группа (заказ-корзина ≥2 позиций). У обычной позиции в
@@ -401,17 +402,17 @@
         comment: gcomment.trim() });
     }
     return h('div', { className: 'screen' },
-      h(Lab, null, 'Корзина'),
-      h('p', { className: 'hint', style: { marginTop: 0 } }, 'Соберите несколько моделей и оформите одним заказом.'),
+      h(Lab, null, tr('Корзина', 'Cart')),
+      h('p', { className: 'hint', style: { marginTop: 0 } }, tr('Соберите несколько моделей и оформите одним заказом.', 'Add multiple models to place one order.')),
       cart.length === 0
         ? h('div', { className: 'empty' }, icon('cart', { size: 46 }),
-            h('div', null, 'Корзина пуста.', h('br'), 'Посчитайте модель и нажмите «Добавить в корзину».'),
+            h('div', null, tr('Корзина пуста.', 'Your cart is empty.'), h('br'), tr('Посчитайте модель и нажмите «Добавить в корзину».', 'Get a quote for a model, then select “Add to cart.”')),
             // из пустой корзины должен быть выход к действию, а не тупик (аудит UX)
             h('div', { style: { display: 'flex', gap: 8, marginTop: 14, justifyContent: 'center' } },
               h('button', { className: 'btn soft', style: { marginTop: 0, width: 'auto', padding: '0 16px' },
-                onClick: function () { app.goTab('hub'); } }, icon('coin', { size: 16 }), ' Посчитать модель'),
+                onClick: function () { app.goTab('hub'); } }, icon('coin', { size: 16 }), tr(' Посчитать модель', ' Get a quote')),
               h('button', { className: 'btn line', style: { marginTop: 0, width: 'auto', padding: '0 16px' },
-                onClick: function () { app.goTab('collection'); } }, icon('globe', { size: 16 }), ' Каталог')))
+                onClick: function () { app.goTab('collection'); } }, icon('globe', { size: 16 }), tr(' Каталог', ' Catalog'))))
         : h('div', { style: { marginTop: 12 } },
           cart.map(function (c, i) {
             var qty = c.qty || 1;
@@ -431,7 +432,7 @@
                 h('div', { className: 'mono', style: { fontSize: 12.5, color: 'var(--price)', marginTop: 2 } }, c.totalStr),
                 h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, marginTop: 7 } },
                   stepBtn(-1, '−'),
-                  h('b', { className: 'mono', style: { fontSize: 13.5, minWidth: 34, textAlign: 'center' } }, qty, h('span', { style: { color: 'var(--faint)', fontWeight: 500 } }, ' шт')),
+                  h('b', { className: 'mono', style: { fontSize: 13.5, minWidth: 34, textAlign: 'center' } }, qty, h('span', { style: { color: 'var(--faint)', fontWeight: 500 } }, tr(' шт', ' pcs'))),
                   stepBtn(1, '+'))),
               h('button', { className: 'x', onClick: function () { app.removeCart(i); } }, icon('close', { size: 18 })));
           }),
@@ -440,22 +441,22 @@
             onClick: function () { setBatchOn(!batchOn); } },
             h('span', { className: 'bx' }, icon(batchOn ? 'check' : 'box', { size: 15 })),
             h('span', { className: 'bt' },
-              h('b', null, 'Собрать партией на один стол'),
+              h('b', null, tr('Собрать партией на один стол', 'Batch these parts on one build plate')),
               hints.map(function (g, i) {
-                return h('span', { key: i, className: 'bgrp' }, g.n + ' шт · ' + (g.plastic ? g.plastic + ' ' : '') + g.color
-                  + ' → ' + (g.plates === 1 ? 'один стол' : g.plates + ' стол.') + ' вместо ' + g.n);
+                return h('span', { key: i, className: 'bgrp' }, g.n + tr(' шт · ', ' pcs · ') + (g.plastic ? g.plastic + ' ' : '') + g.color
+                  + ' → ' + (g.plates === 1 ? tr('один стол', 'one plate') : g.plates + tr(' стол.', ' plates')) + tr(' вместо ', ' instead of ') + g.n);
               }),
-              h('span', { className: 'bh' }, 'Меньше подготовки — мастер пересчитает дешевле.'))),
+              h('span', { className: 'bh' }, tr('Меньше подготовки — мастер пересчитает дешевле.', 'Fewer setups can lower the price. The shop will confirm.')))),
           // Получение (B5 + A2): сегмент Самовывоз/Доставка + тип доставки + адрес.
           // Тариф выбирается ДО оформления: цена доставки входит в итог заказа. Типов не
           // заведено — блока нет совсем (мастерская только на самовывоз).
           !deliveryOff && h('div', { style: { marginTop: 18 } },
-            h(Lab, null, 'Получение'),
+            h(Lab, null, tr('Получение', 'Fulfillment')),
             h('div', { className: 'seg', style: { marginTop: 8 } },
               h('button', { type: 'button', className: dmethod === 'pickup' ? 'on' : '',
-                onClick: function () { setDMethod('pickup'); } }, 'Самовывоз'),
+                onClick: function () { setDMethod('pickup'); } }, tr('Самовывоз', 'Pickup')),
               h('button', { type: 'button', className: dmethod === 'delivery' ? 'on' : '',
-                onClick: function () { setDMethod('delivery'); } }, 'Доставка')),
+                onClick: function () { setDMethod('delivery'); } }, tr('Доставка', 'Delivery'))),
             dmethod === 'delivery' && types.length > 0 && h('div', { style: { marginTop: 10, display: 'grid', gap: 6 } },
               types.map(function (t) {
                 var on = t.id === typeId;
@@ -468,31 +469,31 @@
                     h('b', { style: { fontSize: 14 } }, t.name),
                     t.eta && h('span', { className: 'sub', style: { display: 'block', marginTop: 2 } }, t.eta),
                     !t.free && t.free_from > 0 && h('span', { className: 'sub', style: { display: 'block', marginTop: 2 } },
-                      'Бесплатно от ' + API.fmt(t.free_from))),
+                      tr('Бесплатно от ', 'Free on orders of ') + API.fmt(t.free_from))),
                   h('b', { className: 'mono', style: { color: t.free ? 'var(--ok, #3a9)' : 'var(--price)', flex: '0 0 auto' } },
-                    t.free ? 'бесплатно' : API.fmt(t.cost || 0)));
+                    t.free ? tr('бесплатно', 'Free') : API.fmt(t.cost || 0)));
               })),
             dmethod === 'delivery' && h('input', { className: 'input', style: { marginTop: 10 },
-              placeholder: 'Адрес доставки', value: addr, onChange: function (e) { setAddr(e.target.value); } }),
+              placeholder: tr('Адрес доставки', 'Delivery address'), value: addr, onChange: function (e) { setAddr(e.target.value); } }),
             dmethod === 'delivery' && types.length === 0 && h('p', { className: 'hint', style: { marginTop: 6 } },
-              'Стоимость доставки мастер уточнит отдельно.'),
+              tr('Стоимость доставки мастер уточнит отдельно.', 'The shop will confirm the delivery cost.')),
             dmethod === 'delivery' && dcfg.default_address && h('p', { className: 'hint', style: { marginTop: 6 } },
-              'Адрес подставлен из профиля — можно поправить для этого заказа.')),
+              tr('Адрес подставлен из профиля — можно поправить для этого заказа.', 'Change the saved address here for this order.'))),
           h('input', { className: 'input', style: { marginTop: 12 },
-            placeholder: 'Комментарий к заказу (необязательно)', value: gcomment,
+            placeholder: tr('Комментарий к заказу (необязательно)', 'Order notes (optional)'), value: gcomment,
             onChange: function (e) { setGComment(e.target.value); } }),
           // Итог с доставкой: строкой «позиции + доставка», чтобы сумма на кнопке не удивляла.
           dcost > 0 && h('div', { style: { marginTop: 14, display: 'grid', gap: 4 } },
             h('div', { style: { display: 'flex', justifyContent: 'space-between' } },
-              h('span', { className: 'sub' }, 'Позиции'), h('span', { className: 'mono' }, API.fmt(total))),
+              h('span', { className: 'sub' }, tr('Позиции', 'Items')), h('span', { className: 'mono' }, API.fmt(total))),
             h('div', { style: { display: 'flex', justifyContent: 'space-between' } },
-              h('span', { className: 'sub' }, 'Доставка' + (dtype ? ' · ' + dtype.name : '')),
+              h('span', { className: 'sub' }, tr('Доставка', 'Delivery') + (dtype ? ' · ' + dtype.name : '')),
               h('span', { className: 'mono' }, API.fmt(dcost)))),
           h('button', { className: 'btn', style: { marginTop: 16 }, disabled: app.busy || deliveryBad, onClick: submitCart },
-            icon('check', { size: 18 }), ' Оформить заказ · ', API.fmt(total + dcost),
-            doBatch && h('span', { className: 'batchtag' }, '🧩 партией')),
+            icon('check', { size: 18 }), tr(' Оформить заказ · ', ' Place order · '), API.fmt(total + dcost),
+            doBatch && h('span', { className: 'batchtag' }, tr('🧩 партией', '🧩 batch'))),
           deliveryBad && h('p', { className: 'hint', style: { marginTop: 8, color: 'var(--accent)' } },
-            'Укажите адрес доставки или выберите самовывоз.')));
+            tr('Укажите адрес доставки или выберите самовывоз.', 'Enter a delivery address or select pickup.'))));
   }
 
   // ──────────────────── COLLECTION / MODELS ────────────────────

@@ -15,6 +15,7 @@
 // и UMD-глобалом THREE; см. комментарии в vendor-файлах). Грузится ЛЕНИВО, только при первом
 // реальном показе вьюера, чтобы не тащить ~1 МБ в каждую Telegram-сессию.
 (function () {
+  var tr = window.PSLocale ? window.PSLocale.t : function (ru) { return ru; };
   var h = React.createElement;
   var useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
   var icon = window.icon;
@@ -111,8 +112,8 @@
   // поэтому до фолбэка доходит редко — только если сеть/разбор совсем не задались.
   function reasonFor(fmt, err) {
     var msg = (err && err.message) || '';
-    if (msg === 'timeout') return 'Загрузка 3D заняла слишком долго';
-    return 'Не удалось загрузить 3D-модель';
+    if (msg === 'timeout') return tr('Загрузка 3D заняла слишком долго', 'The 3D preview timed out');
+    return tr('Не удалось загрузить 3D-модель', 'Could not load the 3D model');
   }
 
   // ─────────────── Движок (без React): сцена + загрузка + RAF + dispose ───────────────
@@ -233,7 +234,7 @@
       st.canvas = document.createElement('canvas');
       try {
         st.renderer = new THREE.WebGLRenderer({ canvas: st.canvas, antialias: true, alpha: true });
-      } catch (e) { fail('В этом браузере недоступен WebGL'); return; }
+      } catch (e) { fail(tr('В этом браузере недоступен WebGL', 'WebGL is unavailable in this browser')); return; }
       st.renderer.setPixelRatio(Math.min(opts.pixelCap || 2, window.devicePixelRatio || 1));   // инлайн — 1.5, модалка — 2
       st.renderer.setSize(W, H, false);
       wrap.appendChild(st.canvas);
@@ -304,7 +305,7 @@
         }, { threshold: 0.01 });
         st.io.observe(wrap);
       }
-    }).catch(function () { fail('Не удалось загрузить 3D-просмотрщик'); });
+    }).catch(function () { fail(tr('Не удалось загрузить 3D-просмотрщик', 'Could not load the 3D viewer')); });
 
     // Загрузка меша по формату. Пустой url (MOCK) → демо-узел, чтобы вьюер верстался без сети.
     // onProgress (3-й арг loader.load) кормит определённый прогресс-бар на медленной сотовой —
@@ -396,7 +397,7 @@
   function View3DButton(props) {
     if (!canShow3D(props.model)) return null;
     return h('button', { type: 'button', className: 'view3d-btn',
-      'aria-label': 'Посмотреть модель в 3D',
+      'aria-label': tr('Посмотреть модель в 3D', 'View model in 3D'),
       onClick: function (e) { e.stopPropagation(); e.preventDefault(); props.onOpen && props.onOpen(); } },
       icon('box', { size: 14 }), h('span', null, '3D'));
   }
@@ -405,10 +406,10 @@
   function Viewer3DFallback(props) {
     return h('div', { className: 'v3d-fallback' },
       h('div', { className: 'card' },
-        h('div', { style: { fontWeight: 700, fontSize: 15 } }, 'Не удалось показать 3D'),
+        h('div', { style: { fontWeight: 700, fontSize: 15 } }, tr('Не удалось показать 3D', 'Could not show the 3D model')),
         h('div', { style: { color: 'var(--muted)', fontSize: 13, marginTop: 6 } }, props.reason || ''),
         h('button', { type: 'button', className: 'btn line', style: { marginTop: 14 },
-          onClick: props.onPng }, 'Показать картинку')));
+          onClick: props.onPng }, tr('Показать картинку', 'Show image'))));
   }
 
   // Маленький индикатор загрузки: PolyLoader + подпись, + тонкий определённый бар, если известен
@@ -416,7 +417,7 @@
   function LoadWait(props) {
     return h('div', { className: 'v3d-wait' },
       h(window.PS_PolyLoader ? window.PS_PolyLoader : 'div', null),
-      h('span', null, props.label || 'Загружаю 3D…'),
+      h('span', null, props.label || tr('Загружаю 3D…', 'Loading 3D…')),
       props.prog > 0 && props.prog < 1 && h('div', { className: 'v3d-prog' },
         h('div', { className: 'v3d-prog-fill', style: { width: Math.round(props.prog * 100) + '%' } })));
   }
@@ -459,7 +460,7 @@
       });
       handleRef.current = handle;
       handle.promise.then(function () { if (!cancelled) setPhase('ready'); })
-        .catch(function (e) { if (!cancelled) { setReason((e && e.message) || 'Не удалось показать 3D'); setPhase('error'); } });
+        .catch(function (e) { if (!cancelled) { setReason((e && e.message) || tr('Не удалось показать 3D', 'Could not show the 3D model')); setPhase('error'); } });
       return function () { cancelled = true; try { handle.dispose(); } catch (e) {} handleRef.current = null; };
     }, []);
 
@@ -480,16 +481,16 @@
         ? h(Viewer3DFallback, { reason: reason, onPng: toPng })
         : h(React.Fragment, null,
             h('div', { className: 'v3d-stage', ref: wrapRef },
-              dims && h('span', { className: 'v3d-dim' }, String(dims).replace(/\s*мм\s*$/i, ''), ' мм'),
-              phase === 'loading' && h(LoadWait, { label: 'Загружаю 3D-модель…', prog: prog })),
+              dims && h('span', { className: 'v3d-dim' }, String(dims).replace(/\s*мм\s*$/i, ''), tr(' мм', ' mm')),
+              phase === 'loading' && h(LoadWait, { label: tr('Загружаю 3D-модель…', 'Loading 3D model…'), prog: prog })),
             h('div', { className: 'v3d-bar' },
               h('button', { type: 'button', className: 'btn soft',
-                onClick: function (e) { e.stopPropagation(); callApi('reset')(); } }, 'Сброс вида'),
+                onClick: function (e) { e.stopPropagation(); callApi('reset')(); } }, tr('Сброс вида', 'Reset view')),
               h('button', { type: 'button', className: 'btn soft' + (wire ? ' on' : ''),
-                onClick: function (e) { e.stopPropagation(); var n = !wire; setWire(n); callApi('wire')(n); } }, 'Каркас'),
+                onClick: function (e) { e.stopPropagation(); var n = !wire; setWire(n); callApi('wire')(n); } }, tr('Каркас', 'Wireframe')),
               h('button', { type: 'button', className: 'btn soft' + (spin ? ' on' : ''),
-                onClick: function (e) { e.stopPropagation(); var n = !spin; setSpin(n); callApi('spin')(n); } }, '⟳ Вращение')),
-            h('div', { className: 'v3d-hint' }, 'Проведите пальцем — повернуть · пинч — приблизить')));
+                onClick: function (e) { e.stopPropagation(); var n = !spin; setSpin(n); callApi('spin')(n); } }, tr('⟳ Вращение', '⟳ Rotate'))),
+            h('div', { className: 'v3d-hint' }, tr('Проведите пальцем — повернуть · пинч — приблизить', 'Drag to rotate · Pinch to zoom'))));
   }
 
   // ─────────────── Инлайн-3D: первичный превью на Config/Quote ───────────────
@@ -539,20 +540,20 @@
     return h('div', { className: 'v3d-inline' + (phase === 'ready' ? ' is-ready' : '') },
       props.png && h('img', { className: 'v3d-inline-png', src: props.png, alt: '', draggable: false }),
       h('div', { className: 'v3d-inline-stage', ref: wrapRef }),
-      dims && h('span', { className: 'v3d-dim' }, String(dims).replace(/\s*мм\s*$/i, ''), ' мм'),
-      phase === 'loading' && h(LoadWait, { label: 'Загружаю 3D…', prog: prog }),
+      dims && h('span', { className: 'v3d-dim' }, String(dims).replace(/\s*мм\s*$/i, ''), tr(' мм', ' mm')),
+      phase === 'loading' && h(LoadWait, { label: tr('Загружаю 3D…', 'Loading 3D…'), prog: prog }),
       // idle: PNG первичен, одна точка апгрейда в 3D
       phase === 'idle' && h('button', { type: 'button', className: 'v3d-idle-cta',
         onClick: function (e) { e.stopPropagation(); setPhase('loading'); } },
-        icon('box', { size: 15 }), h('span', null, 'Смотреть в 3D')),
+        icon('box', { size: 15 }), h('span', null, tr('Смотреть в 3D', 'View in 3D'))),
       // ready: развернуть в полноэкранную модалку
       phase === 'ready' && props.onExpand && h('button', { type: 'button', className: 'view3d-btn',
-        'aria-label': 'Развернуть 3D', onClick: function (e) { e.stopPropagation(); props.onExpand(); } },
-        icon('box', { size: 14 }), h('span', null, 'Развернуть')),
+        'aria-label': tr('Развернуть 3D', 'Expand 3D preview'), onClick: function (e) { e.stopPropagation(); props.onExpand(); } },
+        icon('box', { size: 14 }), h('span', null, tr('Развернуть', 'Expand'))),
       // error: тихо откатились на PNG, даём чип «повторить 3D»
       phase === 'error' && h('button', { type: 'button', className: 'view3d-btn',
-        'aria-label': 'Повторить 3D', onClick: function (e) { e.stopPropagation(); setProg(0); setPhase('loading'); } },
-        icon('box', { size: 14 }), h('span', null, 'Картинка · 3D')));
+        'aria-label': tr('Повторить 3D', 'Retry 3D preview'), onClick: function (e) { e.stopPropagation(); setProg(0); setPhase('loading'); } },
+        icon('box', { size: 14 }), h('span', null, tr('Картинка · 3D', 'Image · 3D'))));
   }
 
   Object.assign(window, { PS_View3DButton: View3DButton, PS_Viewer3D: Viewer3DModal,

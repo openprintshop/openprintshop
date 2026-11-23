@@ -1,5 +1,6 @@
 // screens_core.js — Hub, ModelInput, Config, Slicing, Quote (no-Babel React)
 (function () {
+  var tr = window.PSLocale ? window.PSLocale.t : function (ru) { return ru; };
   var h = React.createElement;
   var useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
   var icon = window.icon;
@@ -9,6 +10,26 @@
   }
 
   function money(n, cur) { return (Number(n) || 0).toFixed(2).replace('.', ',') + ' ' + (cur || 'руб.'); }
+
+  var COLOR_EN = {
+    'Чёрный': 'Black', 'Черный': 'Black', 'Белый': 'White', 'Красный': 'Red',
+    'Синий': 'Blue', 'Зелёный': 'Green', 'Зеленый': 'Green', 'Жёлтый': 'Yellow',
+    'Желтый': 'Yellow', 'Серый': 'Gray', 'Оранжевый': 'Orange', 'Розовый': 'Pink',
+    'Фиолетовый': 'Purple', 'Коричневый': 'Brown', 'Прозрачный': 'Clear',
+    'Зелёный-синий-красный': 'Green-blue-red'
+  };
+
+  function colorLabel(value) {
+    return tr(value, Object.prototype.hasOwnProperty.call(COLOR_EN, value) ? COLOR_EN[value] : value);
+  }
+
+  function durationLabel(value) {
+    if (typeof value !== 'string') return value;
+    var parts = /^(?:(\d+)\s*ч\s*)?(?:(\d+)\s*мин\s*)?$/.exec(value);
+    return parts && (parts[1] || parts[2])
+      ? tr(value, [parts[1] && (parts[1] + ' h'), parts[2] && (parts[2] + ' min')].filter(Boolean).join(' '))
+      : value;
+  }
 
   // ─────────────── Анимация ожидания «принтер печатает Benchy» (OpenTodo b690ef24) ───────────────
   // Чистый SVG+CSS (кейфреймы в app.css): каретка ездит по X, портал поднимается по Z дискретными
@@ -202,7 +223,7 @@
     return h('span', {
       className: 'favheart' + (on ? ' on' : '') + (props.inline ? ' inline' : ''),
       role: 'button', tabIndex: 0,
-      'aria-label': on ? 'Убрать из избранного' : 'В избранное',
+      'aria-label': on ? tr('Убрать из избранного', 'Remove from favorites') : tr('В избранное', 'Add to favorites'),
       onClick: function (e) { e.stopPropagation(); e.preventDefault(); app.toggleFav(id); },
     }, icon(on ? 'heartf' : 'heart', { size: props.inline ? 18 : 16 }));
   }
@@ -269,8 +290,8 @@
   // 1700 мс → стирание по 2 символа каждые 22 мс → пауза 350 мс → следующая фраза.
   // Компонент монтируется только пока input пуст и не в фокусе, поэтому «замирание» при
   // фокусе — обычное размонтирование; таймер чистится в cleanup-эффекте.
-  var HBAR_PHRASES = ['подставка для наушников', 'makerworld.com/models/1042',
-    'крючок для полотенец', 'кабель-органайзер'];
+  var HBAR_PHRASES = [tr('подставка для наушников', 'headphone stand'), 'makerworld.com/models/1042',
+    tr('крючок для полотенец', 'towel hook'), tr('кабель-органайзер', 'cable organizer')];
   var REDUCED_MOTION = false;
   try {
     REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -292,7 +313,7 @@
   function feedTime(min) {
     min = Number(min) || 0;
     if (min <= 0) return '';
-    return min < 60 ? ('~' + Math.round(min) + ' мин') : ('~' + Math.round(min / 60) + ' ч');
+    return min < 60 ? ('~' + Math.round(min) + tr(' мин', ' min')) : ('~' + Math.round(min / 60) + tr(' ч', ' h'));
   }
 
   // Скелетон-карточка масонри (общая для ленты Главной и поиска): shimmer, пропорция фото.
@@ -408,11 +429,11 @@
       // не ссылка → это поисковый запрос: экран model теперь ЧИСТО поиск (IA-редизайн),
       // отдельного «шага 1» больше нет — вход в расчёт один, с Главной
       if (raw.length >= 2) { setHqv(''); app.searchModels(raw); return; }
-      app.toast('Вставьте ссылку или название модели');
+      app.toast(tr('Вставьте ссылку или название модели', 'Enter a model link or name'));
     }
     function pickFile(f) {
       if (!f) return;
-      if (!/\.(stl|3mf|obj|zip|step|stp)$/i.test(f.name)) { app.toast('Нужен файл .stl / .3mf / .obj / .step / .zip'); return; }
+      if (!/\.(stl|3mf|obj|zip|step|stp)$/i.test(f.name)) { app.toast(tr('Нужен файл .stl / .3mf / .obj / .step / .zip', 'Choose an STL, 3MF, OBJ, STEP, or ZIP file')); return; }
       app.loadFile(f);
     }
     function onDrop(e) {
@@ -433,11 +454,11 @@
             justifyContent: 'center', background: 'linear-gradient(135deg, var(--accent-soft), var(--surface-2))' } },
             icon('layers', { size: 46, style: { color: 'var(--accent)' } })),
           h('div', { className: 'cap' },
-            h('div', { className: 'n' }, m.title || 'Органайзер в ящик'),
+            h('div', { className: 'n' }, m.title || tr('Органайзер в ящик', 'Drawer organizer')),
             h('div', { className: 'm' },
               // у .tm в app.css white-space:nowrap под короткое «~2 ч» — длинную подпись
               // на узких телефонах резало посреди слова, разрешаем перенос точечно
-              h('span', { className: 'tm', style: { whiteSpace: 'normal' } }, 'соберите под свой ящик — 3D'))));
+              h('span', { className: 'tm', style: { whiteSpace: 'normal' } }, tr('соберите под свой ящик — 3D', 'Design one to fit your drawer in 3D')))));
       }
       var t = feedTime(m.time_min);
       var price = Number(m.price_from || m.price) || 0;
@@ -450,7 +471,7 @@
           h('div', { className: 'n' }, m.title || m.label),
           (price > 0 || t) && h('div', { className: 'm' },
             price > 0 && h('span', { className: 'pr' },
-              'от ' + String(Math.round(price * 100) / 100).replace('.', ',') + ' ' + cur),
+              tr('от ', 'From ') + String(Math.round(price * 100) / 100).replace('.', ',') + ' ' + cur),
             t && h('span', { className: 'tm' }, t))));
     }
     return h('div', { className: 'screen',
@@ -467,30 +488,31 @@
           h('span', { className: 'pfx' }, '>'),
           h('div', { className: 'fld' },
             h('input', { ref: inputRef, value: hqv,
-              placeholder: REDUCED_MOTION ? 'Ссылка или название модели' : '',
+              placeholder: REDUCED_MOTION ? tr('Ссылка или название модели', 'Model link or name') : '',
+              'aria-label': tr('Ссылка или название модели', 'Model link or name'),
               onChange: function (e) { setHqv(e.target.value); },
               onFocus: onFocus, onBlur: onBlur,
               onKeyDown: function (e) { if (e.key === 'Enter') submit(); } }),
             // печатающийся пример — только пока input пуст и не в фокусе (§3.1)
             !REDUCED_MOTION && !fc && !hqv && h(TypeIn, null)),
           h('button', { className: 'go', type: 'button', disabled: app.busy, onClick: submit,
-            'aria-label': 'Загрузить' }, icon('chev', { size: 17 })))),
+            'aria-label': tr('Загрузить', 'Upload') }, icon('chev', { size: 17 })))),
 
       // ── paste-чип (§3.2): в буфере ссылка на площадку → расчёт в 1 тап ──
       paste && h('button', { className: 'paste-chip', type: 'button',
         onClick: function () { var u = paste; setPaste(''); setHqv(''); app.loadUrl(norm(u)); } },
         h('span', { className: 'ic' }, icon('doc', { size: 16 })),
-        h('span', { className: 't' }, 'Вставить из буфера', h('b', null, paste)),
+        h('span', { className: 't' }, tr('Вставить из буфера', 'Paste from clipboard'), h('b', null, paste)),
         icon('plus', { size: 15, style: { color: 'var(--accent)' } })),
 
       // ── ряд подсказок: Файл / По фото + логотипы площадок (клик = открыть площадку) ──
       h('div', { className: 'hintrow' },
         h('label', { className: 'fchip' },
-          icon('upload', { size: 14 }), ' Файл',
+          icon('upload', { size: 14 }), tr(' Файл', ' Upload file'),
           h('input', { type: 'file', style: { display: 'none' },
             onChange: function (e) { var f = e.target.files[0]; e.target.value = ''; pickFile(f); } })),
         h('button', { className: 'fchip', type: 'button', onClick: function () { app.go('custom'); } },
-          icon('search', { size: 14 }), ' По фото'),
+          icon('search', { size: 14 }), tr(' По фото', ' Search by photo')),
         h('div', { className: 'favs' }, catalogs().map(function (s) {
           return h('button', { key: s.domain, type: 'button', 'aria-label': s.nm,
             onClick: function () { openExternal(s.url); } },
@@ -505,14 +527,14 @@
             return h('img', { key: i, src: src, alt: '' });
           })),
           h('div', { className: 'grow' },
-            h('div', { className: 'tt' }, 'Готовые изделия'),
-            h('div', { className: 'ss' }, 'Уже напечатано — купить и забрать без ожидания')),
+            h('div', { className: 'tt' }, tr('Готовые изделия', 'Ready-made prints')),
+            h('div', { className: 'ss' }, tr('Уже напечатано — купить и забрать без ожидания', 'Already printed and ready for pickup'))),
           icon('chev', { size: 17, style: { color: 'var(--accent)', flex: '0 0 auto' } })),
 
         // ── лента «Рекомендуем напечатать» (§1.5): масонри 2 колонки, бесконечная ──
         feed.items.length > 0 && h('div', { className: 'feedlab' },
-          icon('sparkle', { size: 14 }), ' Рекомендуем напечатать',
-          h('span', { className: 'r' }, 'лента ∞')),
+          icon('sparkle', { size: 14 }), tr(' Рекомендуем напечатать', ' Print ideas'),
+          h('span', { className: 'r' }, tr('лента ∞', 'More prints'))),
         // явные колонки (Masonry): карточка не меняет колонку при догрузке страниц и картинок
         (feed.items.length > 0 || feed.busy) && h(Masonry, { items: feed.items, busy: feed.busy,
           keyOf: function (m, i) { return m.kind === 'gridfinity' ? ('gf:' + i) : (m.id + ':' + i); },
@@ -647,7 +669,7 @@
     }
     function pickFile(f) {
       if (!f) return;
-      if (!/\.(stl|3mf|obj|zip|step|stp)$/i.test(f.name)) { app.toast('Нужен файл .stl / .3mf / .obj / .step / .zip'); return; }
+      if (!/\.(stl|3mf|obj|zip|step|stp)$/i.test(f.name)) { app.toast(tr('Нужен файл .stl / .3mf / .obj / .step / .zip', 'Choose an STL, 3MF, OBJ, STEP, or ZIP file')); return; }
       app.loadFile(f);
     }
     function nOf(n, one, few, many) {
@@ -668,13 +690,13 @@
         h('div', { className: 'fimg' },
           h('img', { src: it.preview, alt: '', loading: 'lazy' }),
           meta ? h('span', { className: 'src-b' }, h(SourceLogo, { meta: meta }), meta.nm)
-            : h('span', { className: 'src-b cat' }, 'каталог'),
+            : h('span', { className: 'src-b cat' }, tr('каталог', 'catalog')),
           it.source === 'catalog' && h(FavHeart, { app: app, id: it.id })),
         h('div', { className: 'cap' },
           h('div', { className: 'n' }, it.title),
           (it.price_from > 0 || t) && h('div', { className: 'm' },
             it.price_from > 0 && h('span', { className: 'pr' },
-              'от ' + String(Math.round(it.price_from * 100) / 100).replace('.', ',') + ' ' + cur),
+              tr('от ', 'From ') + String(Math.round(it.price_from * 100) / 100).replace('.', ',') + ' ' + cur),
             t && h('span', { className: 'tm' }, t))));
     }
 
@@ -690,7 +712,7 @@
     // совет «покороче» в пустой выдаче — реально укороченный запрос юзера (как в прототипе)
     var words = q.trim().split(/\s+/).filter(Boolean);
     var shorter = words.length >= 3 ? words.slice(0, 2).join(' ') : '';
-    var filters = [{ k: 'all', nm: 'Все' }, { k: 'catalog', nm: 'Наш каталог' }]
+    var filters = [{ k: 'all', nm: tr('Все', 'All') }, { k: 'catalog', nm: tr('Наш каталог', 'Our catalog') }]
       .concat(extOn ? ['makerworld', 'printables', 'thingiverse'].map(function (s) {
         return { k: s, nm: srcMeta(s).nm, logo: true };
       }) : []);
@@ -698,16 +720,16 @@
     return h('div', { className: 'screen' },
       // ── назад + бар с запросом (§2.1): «назад» возвращает главную в исходном виде ──
       h('div', { className: 'sr-top' },
-        h('button', { className: 'sr-back', type: 'button', 'aria-label': 'Назад',
+        h('button', { className: 'sr-back', type: 'button', 'aria-label': tr('Назад', 'Back'),
           onClick: function () { app.goTab('hub'); } }, icon('back', { size: 18 })),
         h('div', { className: 'hbar focus' },
           h('span', { className: 'pfx' }, '>'),
           h('div', { className: 'fld' },
-            h('input', { value: q, placeholder: 'Поиск моделей',
+            h('input', { value: q, placeholder: tr('Поиск моделей', 'Search models'),
               onChange: function (e) { setQ(e.target.value); },
               onKeyDown: function (e) { if (e.key === 'Enter') doSearch(); } })),
           h('button', { className: 'go', type: 'button', disabled: app.busy,
-            onClick: function () { doSearch(); }, 'aria-label': 'Найти' },
+            onClick: function () { doSearch(); }, 'aria-label': tr('Найти', 'Search') },
             icon('search', { size: 16 })))),
 
       // ── фильтры-источники (§2.2) ──
@@ -719,21 +741,21 @@
 
       // ── статус-строка (§2.3) ──
       busy && h('div', { className: 'sr-status' }, h('span', { className: 'dot' }),
-        'ищем: ' + ['каталог'].concat(extOn ? ['makerworld', 'printables', 'thingiverse'] : []).join(' · ')),
+        tr('ищем: ', 'Searching: ') + [tr('каталог', 'catalog')].concat(extOn ? ['makerworld', 'printables', 'thingiverse'] : []).join(' · ')),
       !busy && started && total > 0 && h('div', { className: 'sr-status' },
-        'нашли ' + nOf(total, 'модель', 'модели', 'моделей') + ' · каталог' +
-        (extOn ? (err ? ' · площадки недоступны'
-          : (avail.length ? ' + ' + nOf(avail.length, 'площадка', 'площадки', 'площадок') : '')) : '')),
+        tr('нашли ', 'Found ') + nOf(total, tr('модель', 'model'), tr('модели', 'models'), tr('моделей', 'models')) + tr(' · каталог', ' · catalog') +
+        (extOn ? (err ? tr(' · площадки недоступны', ' · external sites unavailable')
+          : (avail.length ? ' + ' + nOf(avail.length, tr('площадка', 'site'), tr('площадки', 'sites'), tr('площадок', 'sites')) : '')) : '')),
 
       // ── «Из нашего каталога» — первыми и мгновенно, не дожидаясь площадок ──
       catShown.length > 0 && h('div', { className: 'feedlab', style: { marginTop: 13 } },
-        icon('star', { size: 14 }), ' Из нашего каталога'),
+        icon('star', { size: 14 }), tr(' Из нашего каталога', ' From our catalog')),
       catShown.length > 0 && h(Masonry, { items: catShown, keyOf: function (it) { return it.id; }, render: sCard }),
 
       // ── «С площадок» — бейдж источника на каждом фото ──
       extShown.length > 0 && h('div', { className: 'feedlab' },
-        icon('globe', { size: 14 }), ' С площадок',
-        h('span', { className: 'r' }, nOf(extShown.length, 'модель', 'модели', 'моделей'))),
+        icon('globe', { size: 14 }), tr(' С площадок', ' From external sites'),
+        h('span', { className: 'r' }, nOf(extShown.length, tr('модель', 'model'), tr('модели', 'models'), tr('моделей', 'models')))),
       extShown.length > 0 && h(Masonry, { items: extShown, keyOf: function (it) { return it.id; }, render: sCard }),
 
       // ── загрузка (§3): скелетоны в тех же колонках; каталог, если уже готов, виден выше
@@ -743,20 +765,20 @@
         h('div', { className: 'fcol' }, skelCard(1.35, 'sk2'), !catShown.length && skelCard(0.95, 'sk4'))),
 
       err && !busy && total > 0 && h('p', { className: 'hint', style: { marginTop: 10 } },
-        'Площадки сейчас недоступны — показали, что нашлось в каталоге.'),
+        tr('Площадки сейчас недоступны — показали, что нашлось в каталоге.', 'External sites are unavailable. Results from our catalog are shown here.')),
 
       // ── «ничего не нашли» (§ «Пусто»): не тупик — всегда три выхода ──
       showEmpty && h('div', { className: 'sr-empty' },
         h('div', { className: 'ic' }, icon('search', { size: 22 })),
-        h('div', { className: 't' }, 'Ничего не нашли'),
+        h('div', { className: 't' }, tr('Ничего не нашли', 'No models found')),
         h('div', { className: 'd' }, shorter
           ? ['Попробуйте короче: «', h('b', { key: 'q' }, shorter), '» — или зайдите с другой стороны:']
           : 'Попробуйте другой запрос — или зайдите с другой стороны:')),
       showEmpty && h('div', { className: 'sr-acts' },
         h('label', { className: 'sr-act' },
           h('span', { className: 'aic' }, icon('upload', { size: 16 })),
-          h('span', { className: 'tt' }, 'Загрузить свой файл',
-            h('small', null, '.stl / .3mf / .obj · до 100 МБ')),
+          h('span', { className: 'tt' }, tr('Загрузить свой файл', 'Upload your own file'),
+            h('small', null, tr('.stl / .3mf / .obj · до 100 МБ', 'STL, 3MF or OBJ · up to 100 MB'))),
           icon('chev', { size: 15, style: { color: 'var(--faint)' } }),
           // БЕЗ accept: на Android Telegram-WebView accept мапится на неизвестные MIME →
           // файлы серые и не выбираются. Разрешаем любой файл, проверяем расширение сами.
@@ -764,14 +786,14 @@
             onChange: function (e) { var f = e.target.files[0]; e.target.value = ''; pickFile(f); } })),
         h('button', { className: 'sr-act', type: 'button', onClick: function () { app.go('custom'); } },
           h('span', { className: 'aic' }, icon('search', { size: 16 })),
-          h('span', { className: 'tt' }, 'Поиск по фото',
-            h('small', null, 'пришлите снимок — найдём похожие')),
+          h('span', { className: 'tt' }, tr('Поиск по фото', 'Search by photo'),
+            h('small', null, tr('пришлите снимок — найдём похожие', 'Send a photo to find similar models'))),
           icon('chev', { size: 15, style: { color: 'var(--faint)' } })),
         h('div', { className: 'sr-act', role: 'button', tabIndex: 0,
           onClick: function () { openExternal(catalogs()[0].url); } },
           h('span', { className: 'aic' }, icon('globe', { size: 16 })),
-          h('span', { className: 'tt' }, 'Поискать на площадках',
-            h('small', null, 'вручную, ссылку вставьте в бар')),
+          h('span', { className: 'tt' }, tr('Поискать на площадках', 'Browse external sites'),
+            h('small', null, tr('вручную, ссылку вставьте в бар', 'Paste a model link into the search box'))),
           h('span', { className: 'favs' }, catalogs().map(function (s) {
             return h('span', { key: s.domain, role: 'button', tabIndex: 0, 'aria-label': s.nm,
               onClick: function (e) { e.stopPropagation(); openExternal(s.url); } },
@@ -780,7 +802,7 @@
 
       // экран открыт без запроса (deep-link) — подсказка вместо пустоты
       !started && h('p', { className: 'hint', style: { marginTop: 14 } },
-        'Введите запрос — например, «подставка для наушников».'));
+        tr('Введите запрос — например, «подставка для наушников».', 'Enter a search term such as “headphone stand.”')));
   }
 
   // ─────────────────── ВЫБОР СТОЛОВ (общий блок) ──────────────────
@@ -861,8 +883,8 @@
     }
 
     return h(React.Fragment, null,
-      h(Lab, null, 'Какие столы печатать',
-        nSel < m.plates ? ('выбрано ' + nSel + ' из ' + m.plates) : 'все'),
+      h(Lab, null, tr('Какие столы печатать', 'Build plates to print'),
+        nSel < m.plates ? (tr('выбрано ', 'Selected ') + nSel + tr(' из ', ' of ') + m.plates) : tr('все', 'all')),
       h('div', { className: 'plates' },
         (function () {
           var tiles = [];
@@ -882,16 +904,16 @@
                 h(PlateImg, { src: src, key: src }),
                 h('span', { className: 'pnum' + (colorable ? ' tappable' : ''),
                   role: colorable ? 'button' : undefined,
-                  title: colorable ? 'Выбрать пластик и цвет этого стола' : undefined,
+                  title: colorable ? tr('Выбрать пластик и цвет этого стола', 'Choose material and color for this plate') : undefined,
                   onClick: colorable ? function (e) { e.stopPropagation(); setPickFor(pickFor === i ? null : i); } : undefined },
                   cols.length > 0 && on && h('span', { className: 'pcol',
                     style: { background: plateColCss(i) } }),
-                  'Стол ', i + 1,
+                  tr('Стол ', 'Plate '), i + 1,
                   platePlastics[i] && h('span', { style: { color: 'var(--accent)', fontWeight: 700 } },
                     ' · ', (platePl(i).name || '').split(' ')[0]),
                   colorable && h('span', { className: 'pcaret' }, '▾')),
                 dims && h('span', { className: 'pdims' }, dims),
-                mc && h('span', { className: 'pmc', title: 'Многоцветный стол' }, '🎨'),
+                mc && h('span', { className: 'pmc', title: tr('Многоцветный стол', 'Multicolor plate') }, '🎨'),
                 on && h('span', { className: 'pcheck' }, icon('check', { size: 12 }))));
             })(i);
           }
@@ -903,13 +925,13 @@
         var ppk = platePl(pickFor); var pcols = ppk.colors || [], pcss = ppk.color_css || [];
         return h('div', { className: 'card', style: { marginTop: 9, padding: 11, position: 'relative' } },
           // явный крестик закрытия панели (раньше — только повторный тап по подписи стола)
-          h('button', { type: 'button', 'aria-label': 'Закрыть',
+          h('button', { type: 'button', 'aria-label': tr('Закрыть', 'Close'),
             onClick: function () { setPickFor(null); },
             style: { position: 'absolute', top: 6, right: 6, width: 30, height: 30, border: 0,
               borderRadius: 9, background: 'transparent', color: 'var(--faint)', cursor: 'pointer' } },
             icon('close', { size: 15 })),
           plastics.length > 1 && h('div', { style: { fontSize: 12.5, color: 'var(--muted)', marginBottom: 8 } },
-            'Пластик стола ', pickFor + 1, ':'),
+            tr('Пластик стола ', 'Material for plate '), pickFor + 1, ':'),
           plastics.length > 1 && h('div', { className: 'chips', style: { marginBottom: pcols.length ? 10 : 0 } },
             plastics.map(function (p) {
               var onP = ppk.id === p.id;
@@ -917,10 +939,10 @@
                 disabled: app.busy,
                 onClick: function () { setPlatePlastic(pickFor, p); } },
                 icon('spool', { size: 14 }), ' ', p.name,
-                p.price != null && h('small', { style: { opacity: 0.75 } }, ' · ', money(p.price, o.currency), '/кг'));
+                p.price != null && h('small', { style: { opacity: 0.75 } }, ' · ', money(p.price, o.currency), tr('/кг', '/kg')));
             })),
           pcols.length > 0 && h('div', { style: { fontSize: 12.5, color: 'var(--muted)', marginBottom: 8 } },
-            'Цвет стола ', pickFor + 1, ':'),
+            tr('Цвет стола ', 'Color for plate '), pickFor + 1, ':'),
           pcols.length > 0 && h('div', { className: 'chips' },
             pcols.map(function (c, k) {
               var onC = plateColor(pickFor) === c;
@@ -930,16 +952,16 @@
             }),
             (plateColors[pickFor] || platePlastics[pickFor]) && h('button', { className: 'chip', type: 'button',
               disabled: app.busy,
-              onClick: function () { setPlatePlastic(pickFor, null); setPickFor(null); } }, '↩ как у всех')));
+              onClick: function () { setPlatePlastic(pickFor, null); setPickFor(null); } }, tr('↩ как у всех', '↩ Use default'))));
       })(),
       nSel < m.plates && h('p', { className: 'hint', style: { marginTop: 8 } },
-        'Посчитаем и напечатаем только выбранные столы.'),
+        tr('Посчитаем и напечатаем только выбранные столы.', 'Only the selected plates will be quoted and printed.')),
       (cols.length > 1 || plastics.length > 1) && h('p', { className: 'hint', style: { marginTop: 6 } },
         Object.keys(platePlastics).length > 0
-          ? 'У столов свои пластики — цена, коллаж и заказ это учтут.'
+          ? tr('У столов свои пластики — цена, коллаж и заказ это учтут.', 'The quote, preview, and order use each plate’s selected material.')
           : Object.keys(plateColors).length > 0
-            ? 'У столов свои цвета — коллаж и заказ это учтут.'
-            : 'Тапните по подписи «Стол N», чтобы дать столу свой цвет или пластик.'));
+            ? tr('У столов свои цвета — коллаж и заказ это учтут.', 'The preview and order use each plate’s selected colors.')
+            : tr('Тапните по подписи «Стол N», чтобы дать столу свой цвет или пластик.', 'Tap a plate label to set its color or material.')));
   }
 
   // ─────────────── Опции постобработки (B4): шлифовка, покраска, вставки ───────────────
@@ -963,14 +985,14 @@
     var parts = Math.max(1, Number(rr.parts) || 0);
     var qq = Math.max(1, Number(app.cfg.qty) || 1);
     return h('div', { style: { marginTop: 14 } },
-      h(Lab, { right: sel ? ('выбрано ' + sel) : null }, 'Постобработка'),
+      h(Lab, { right: sel ? (tr('выбрано ', 'Selected ') + sel) : null }, tr('Постобработка', 'Finishing')),
       h('div', { className: 'card', style: { padding: '4px 13px 8px' } },
         opts.map(function (op, i) {
           var on = cur.indexOf(op.id) >= 0;
           var eff = op.per_part ? Math.round(op.price * parts * qq * 100) / 100 : op.price;
           var mult = op.per_part && (parts * qq) > 1
-            ? (Number(op.price) || 0).toFixed(2).replace('.', ',') + ' × ' + (parts * qq) + ' дет.'
-            : (op.per_part ? 'за деталь' : '');
+            ? (Number(op.price) || 0).toFixed(2).replace('.', ',') + ' × ' + (parts * qq) + tr(' дет.', ' parts')
+            : (op.per_part ? tr('за деталь', 'per part') : '');
           return h('button', { key: op.id, type: 'button', disabled: disabled,
             style: { display: 'flex', alignItems: 'center', gap: 11, width: '100%', textAlign: 'left',
               padding: '8px 6px', borderTop: i ? '1px solid var(--line)' : 'none', background: on ? 'var(--accent-soft)' : 'transparent',
@@ -984,10 +1006,10 @@
               mult ? h('span', { style: { display: 'block', fontSize: 11.5, color: 'var(--faint)' } }, mult) : null),
             eff > 0
               ? h('span', { className: 'mono', style: { flex: '0 0 auto', color: 'var(--price)', fontWeight: 700 } }, '+' + money(eff, o.currency))
-              : h('span', { style: { flex: '0 0 auto', color: 'var(--faint)', fontSize: 12.5 } }, 'включено'));
+              : h('span', { style: { flex: '0 0 auto', color: 'var(--faint)', fontSize: 12.5 } }, tr('включено', 'Included')));
         })),
       h('p', { className: 'hint', style: { marginTop: 4 } },
-        'Ручные услуги: выполняются мастером после печати. Цена добавится к заказу.'));
+        tr('Ручные услуги: выполняются мастером после печати. Цена добавится к заказу.', 'The shop adds these finishing services to your order total.')));
   }
 
   // ──────────────────────── CONFIG ───────────────────────
@@ -1023,7 +1045,7 @@
               onExpand: function () { setView3d(true); }, onFallback: function () {} }))
         : h('div', { className: 'preview' },
             h(PreviewImg, { src: m.preview, key: m.preview }),
-            m.dims && h('span', { className: 'dimtag' }, m.dims, ' мм'),
+            m.dims && h('span', { className: 'dimtag' }, m.dims, tr(' мм', ' mm')),
             // кнопка «3D» поверх превью (bottom-right) — сама решает, показываться ли (формат+WebGL)
             window.PS_View3DButton && h(window.PS_View3DButton, { model: m, onOpen: function () { setView3d(true); } }))),
       // Полноэкранный вьюер: PNG остаётся на экране Config под ним, поэтому при сбое 3D просто
@@ -1037,18 +1059,18 @@
       // срочность/пожелания — НИЖЕ. Опции цвета берутся из выбранного пластика (pl/cols/colCss).
       h('div', { className: 'color-under3d' },
         // одиночный «Цвет» прячем, когда включены слоты мультицвета — они его заменяют (a197bb93)
-        !(m.multicolor && s.multicolor) && cols.length > 0 && h(Lab, null, m.plates > 1 ? 'Цвет (для всех столов)' : 'Цвет'),
+        !(m.multicolor && s.multicolor) && cols.length > 0 && h(Lab, null, m.plates > 1 ? tr('Цвет (для всех столов)', 'Color for all plates') : tr('Цвет', 'Color')),
         !(m.multicolor && s.multicolor) && cols.length > 0 && h('div', { className: 'chips' }, cols.map(function (c, i) {
           var isOut = (pl.out_of_stock || []).indexOf(c) >= 0;     // цвет на нуле склада — гасим
           var isLow = (pl.low_stock || []).indexOf(c) >= 0;
           return h('button', { key: c, disabled: isOut, className: 'chip' + (s.color === c ? ' on' : '') + (isOut ? ' oos' : ''),
             // смена общего цвета сбрасывает пер-стольные (предсказуемо: «для всех столов»)
             onClick: isOut ? undefined : function () { set({ color: c, plate_colors: {} }); } },
-            dot(colCss[i]), ' ', c, isOut ? h('small', null, ' · нет') : (isLow ? h('small', { style: { color: 'var(--amber)' } }, ' · мало') : null));
+          dot(colCss[i]), ' ', colorLabel(c), isOut ? h('small', null, tr(' · нет', ' · Out of stock')) : (isLow ? h('small', { style: { color: 'var(--amber)' } }, tr(' · мало', ' · Low stock')) : null));
         })),
 
         // Мультицвет (a197bb93): слоты «Цвет 1..N» с кружками; тап по кружку раскрывает палитру пластика.
-        m.multicolor && h(Lab, null, 'Цвета печати'),
+        m.multicolor && h(Lab, null, tr('Цвета печати', 'Print colors')),
         m.multicolor && h('div', { className: 'chips' },
           h('button', { className: 'chip' + (s.multicolor ? ' on' : ''), onClick: function () {
             var n = Math.max(2, m.num_colors || 2);
@@ -1061,21 +1083,21 @@
                   return nm || cols[i % Math.max(1, cols.length)] || '';
                 });
             set({ multicolor: true, colors_sel: init });
-          } }, icon('palette', { size: 15 }), ' Многоцветная · ' + m.num_colors + ' цв.'),
+          } }, icon('palette', { size: 15 }), tr(' Многоцветная · ', ' Multicolor · ') + m.num_colors + tr(' цв.', ' colors')),
           h('button', { className: 'chip' + (!s.multicolor ? ' on' : ''), onClick: function () { set({ multicolor: false }); } },
-            '⚪ Одноцветная ', h('small', null, '(дешевле)'))),
+            tr('⚪ Одноцветная ', '⚪ Single color '), h('small', null, tr('(дешевле)', '(lower cost)')))),
         m.multicolor && s.multicolor && h('div', { className: 'card', style: { padding: '4px 13px 8px' } },
           (s.colors_sel || []).map(function (cName, i) {
             var ci = cols.indexOf(cName);
             return h(React.Fragment, { key: i },
               h('div', { style: { display: 'flex', alignItems: 'center', gap: 11, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' } },
-                h('span', { style: { fontSize: 13, color: 'var(--muted)', flex: '0 0 auto', width: 56 } }, 'Цвет ' + (i + 1)),
+                h('span', { style: { fontSize: 13, color: 'var(--muted)', flex: '0 0 auto', width: 56 } }, tr('Цвет ', 'Color ') + (i + 1)),
                 h('button', { type: 'button', className: 'dotbtn' + (slotPick === i ? ' on' : ''),
-                  title: cName || 'выбрать цвет', 'aria-label': 'Цвет ' + (i + 1) + (cName ? ': ' + cName : ''),
+                  title: cName || tr('выбрать цвет', 'Choose color'), 'aria-label': tr('Цвет ', 'Color ') + (i + 1) + (cName ? ': ' + cName : ''),
                   style: { background: ci >= 0 ? colCss[ci] : '#8a97a5' },
                   onClick: function () { setSlotPick(slotPick === i ? null : i); } }),
                 h('span', { style: { fontSize: 13.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cName || '—'),
-                slotPick !== i && h('span', { style: { marginLeft: 'auto', color: 'var(--faint)', fontSize: 11.5, flex: '0 0 auto' } }, 'тап по кружку — сменить')),
+                slotPick !== i && h('span', { style: { marginLeft: 'auto', color: 'var(--faint)', fontSize: 11.5, flex: '0 0 auto' } }, tr('тап по кружку — сменить', 'Tap the swatch to change'))),
               slotPick === i && h('div', { className: 'chips', style: { padding: '2px 0 8px' } }, cols.map(function (c, k) {
                 var isOut = (pl.out_of_stock || []).indexOf(c) >= 0;
                 return h('button', { key: c, disabled: isOut, className: 'chip' + (cName === c ? ' on' : '') + (isOut ? ' oos' : ''),
@@ -1083,16 +1105,16 @@
                     var n = (s.colors_sel || []).slice(); n[i] = c;
                     set({ colors_sel: n, color: n[0] || s.color, plate_colors: {} });
                     setSlotPick(null);
-                  } }, dot(colCss[k]), ' ', c, isOut ? h('small', null, ' · нет') : null);
+                  } }, dot(colCss[k]), ' ', c, isOut ? h('small', null, tr(' · нет', ' · Out of stock')) : null);
               })));
           }))),
 
-      h('div', { style: { fontWeight: 700, fontSize: 17, margin: '12px 2px 0' } }, m.label || 'Модель'),
+      h('div', { style: { fontWeight: 700, fontSize: 17, margin: '12px 2px 0' } }, m.label || tr('Модель', 'Model')),
 
       // выбор столов — общий блок со сметой (71e15fe6); тут set просто правит cfg
       h(PlatePicker, { app: app, set: set }),
 
-      h(Lab, null, 'Пластик'),
+      h(Lab, null, tr('Пластик', 'Material')),
       h('div', { className: 'chips' },
         plastics.map(function (p) {
           // смена пластика: сброс пер-стольных + лучший профиль печати этого пластика (94cc52c7)
@@ -1116,7 +1138,7 @@
       pl.name && h('div', { className: 'plcard' },
         h('div', { className: 'plcard-top' },
           h('div', { className: 'plcard-name' }, icon('spool', { size: 16, style: { color: 'var(--accent)' } }), ' ', pl.name),
-          pl.price != null && h('div', { className: 'plcard-price' }, money(pl.price, o.currency), h('small', null, '/кг'))),
+          pl.price != null && h('div', { className: 'plcard-price' }, money(pl.price, o.currency), h('small', null, tr('/кг', '/kg')))),
         pl.description && h('div', { className: 'plcard-desc' }, pl.description)),
 
       // (Пикер цвета ПЕРЕНЕСЁН ВЫШЕ — прямо под 3D-модель, редизайн владельца 2026-07-23.)
@@ -1133,34 +1155,34 @@
         var q = quals[qi] || {};
         var noz = q.nozzle || '0.4';
         return h(React.Fragment, null,
-          h(Lab, null, 'Высота слоя'),
+          h(Lab, null, tr('Высота слоя', 'Layer height')),
           h('div', { className: 'card', style: { padding: '10px 13px 12px' } },
             h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
               h('span', { className: 'mono', style: { fontSize: 19, fontWeight: 700 } },
-                (+q.layer_height || 0.2).toFixed(2), h('small', { style: { fontWeight: 500 } }, ' мм')),
+                (+q.layer_height || 0.2).toFixed(2), h('small', { style: { fontWeight: 500 } }, tr(' мм', ' mm'))),
               h('span', { style: { color: 'var(--muted)', fontSize: 12.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
                 (q.label || '').split(' — ')[0]),
               h('span', { className: 'mono', style: { marginLeft: 'auto', flex: '0 0 auto', fontSize: 11.5, fontWeight: 700,
                   color: noz === '0.6' ? 'var(--accent)' : 'var(--faint)',
                   border: '1px solid ' + (noz === '0.6' ? 'var(--accent)' : 'var(--line)'),
-                  borderRadius: 7, padding: '2px 7px' } }, 'сопло ' + noz)),
+                  borderRadius: 7, padding: '2px 7px' } }, tr('сопло ', 'Nozzle ') + noz)),
             h('input', { type: 'range', className: 'lh-range', min: 0, max: quals.length - 1, step: 1,
-              value: qi, 'aria-label': 'Высота слоя',
+              value: qi, 'aria-label': tr('Высота слоя', 'Layer height'),
               onChange: function (e) { var k = quals[+e.target.value]; if (k) set({ quality_id: k.id }); } }),
             h('div', { className: 'lh-ticks' }, quals.map(function (k, i) {
               return h('button', { key: k.id, type: 'button', className: 'lh-tick mono' + (i === qi ? ' on' : ''),
                 onClick: function () { set({ quality_id: k.id }); } }, (+k.layer_height).toFixed(2));
             }))),
           h('p', { className: 'hint', style: { marginTop: 4 } },
-            'Тоньше слой — аккуратнее поверхность, но дольше печать. 0.30 и 0.36 мм печатаем соплом 0.6.'));
+            tr('Тоньше слой — аккуратнее поверхность, но дольше печать. 0.30 и 0.36 мм печатаем соплом 0.6.', 'Thinner layers give a finer finish and take longer. 0.30 and 0.36 mm layers use a 0.6 mm nozzle.')));
       })(),
 
-      h(Lab, null, 'Количество, шт'),
+      h(Lab, null, tr('Количество, шт', 'Quantity')),
       h(QtyControl, { value: s.qty, onSet: function (v) { set({ qty: v }); } }),
 
       // Масштаб модели: пресеты + свой %. Габариты пересчитает слайс; если запрошенный масштаб
       // не влезает на стол — сервер уменьшит до максимума и фронт покажет тост (app.js doCalc).
-      h(Lab, null, 'Масштаб модели'),
+      h(Lab, null, tr('Масштаб модели', 'Model scale')),
       h('div', { className: 'chips' },
         [50, 75, 100, 125, 150, 200].map(function (p) {
           return h('button', { key: p, className: 'chip' + ((s.scale_pct || 100) === p ? ' on' : ''),
@@ -1183,31 +1205,31 @@
         if (!mm) return null;
         var d = [1, 2, 3].map(function (i) { return Math.round(+mm[i] * pct / 100); });
         return h('p', { className: 'hint', style: { marginTop: 6 } },
-          '≈ ' + d.join('×') + ' мм при ' + pct + '%. Не влезет на стол — уменьшим до максимума.');
+          '≈ ' + d.join('×') + tr(' мм при ', ' mm at ') + pct + tr('%. Не влезет на стол — уменьшим до максимума.', '%. The model will be scaled down to fit the build plate.'));
       })(),
 
       // Срок и срочность (B3): два взаимоисключающих чипа — тот же паттерн, что тумблер
       // «Многоцветная/Одноцветная». В Config set только правит cfg.urgent, цену посчитает
       // кнопка «Рассчитать» внизу. Конкретную дату «к DD.MM» здесь больше НЕ показываем — срок
       // теперь зависит от времени печати, а оно до расчёта неизвестно (точный срок появится в смете).
-      h(Lab, null, 'Срок и срочность'),
+      h(Lab, null, tr('Срок и срочность', 'Turnaround')),
       h('div', { className: 'chips' },
         h('button', { className: 'chip' + (!s.urgent ? ' on' : ''), onClick: function () { set({ urgent: false }); } },
-          '🐢 Обычно'),
+          tr('🐢 Обычно', '🐢 Standard')),
         h('button', { className: 'chip' + (s.urgent ? ' on' : ''), onClick: function () { set({ urgent: true }); } },
-          icon('bolt', { size: 15 }), ' Срочно', o.urgent_k ? (' ×' + o.urgent_k) : '')),
+          icon('bolt', { size: 15 }), tr(' Срочно', ' Rush'), o.urgent_k ? (' ×' + o.urgent_k) : '')),
       h('p', { className: 'hint', style: { marginTop: 4 } },
-        'Срочные заказы идут в начало очереди' + (o.urgent_k ? ' — наценка ×' + o.urgent_k : '') + '.'),
+        tr('Срочные заказы идут в начало очереди', 'Rush orders go to the front of the queue') + (o.urgent_k ? tr(' — наценка ×', ' · price multiplier ×') + o.urgent_k : '') + '.'),
 
       // «Особые пожелания» вместо выбора качества/прочности (8c8199d1): печатаем профилем
       // мастера, особые случаи клиент пишет словами — мастер учтёт при подтверждении.
-      h(Lab, null, 'Особые пожелания'),
+      h(Lab, null, tr('Особые пожелания', 'Special instructions')),
       h('textarea', { className: 'input', rows: 2, value: s.comment || '',
-        placeholder: 'Необязательно: нужен к пятнице, попрочнее, печать потоньше…',
+        placeholder: tr('Необязательно: нужен к пятнице, попрочнее, печать потоньше…', 'Optional: deadline, extra strength, or a finer finish'),
         style: { resize: 'none', fontFamily: 'inherit' },
         onChange: function (e) { set({ comment: e.target.value }); } }),
       h('p', { className: 'hint', style: { marginTop: 4 } },
-        'Заполнение и прочность — профилем мастера; высота слоя — по ползунку выше.'),
+        tr('Заполнение и прочность — профилем мастера; высота слоя — по ползунку выше.', 'The shop’s profile sets infill and strength. Use the slider above to set layer height.')),
 
       // Постобработка (B4): на «Параметрах» set только правит cfg — цену посчитает кнопка расчёта.
       h(PostprocSection, { app: app, set: set }),
@@ -1366,25 +1388,25 @@
       // Слайс — принтер печатает Benchy; загрузка модели — «облако → устройство» (5f6de0a7).
       props.loading ? h(CloudLoader, null) : h(PrinterLoader, null),
       props.loading
-        ? h('div', { className: 'msg' }, h('b', null, 'Загружаю модель'), 'Получаю файл и готовлю превью — это займёт несколько секунд.')
-        : h('div', { className: 'msg' }, h('b', null, 'Нарезаю модель и считаю цену'), 'Это займёт некоторое время — слайсер обсчитывает каждый слой.'),
+        ? h('div', { className: 'msg' }, h('b', null, tr('Загружаю модель', 'Loading model')), tr('Получаю файл и готовлю превью — это займёт несколько секунд.', 'Getting the file and preparing the preview. This may take a few seconds.'))
+        : h('div', { className: 'msg' }, h('b', null, tr('Нарезаю модель и считаю цену', 'Slicing the model and calculating the price')), tr('Это займёт некоторое время — слайсер обсчитывает каждый слой.', 'The slicer calculates each layer. This may take a little while.')),
       !props.loading && h('div', { className: 'nozzle' }, 'ElegooSlicer · ', props.secs, ' c'),
       // на загрузке модели тоже показываем счётчик (аудит UX: без него ожидание = «зависло»)
       props.loading && h('div', { className: 'nozzle' }, Math.round(tick), ' c'),
-      !props.loading && props.est && h('div', { className: 'nozzle', style: { color: 'var(--price)' } }, 'Ориентир: от ', props.est),
+      !props.loading && props.est && h('div', { className: 'nozzle', style: { color: 'var(--price)' } }, tr('Ориентир: от ', 'Estimated from '), props.est),
       // Единый блок: иконка-переключатель 💡/😂 + текст; тап по строке — следующая подсказка.
-      h('div', { className: 'tipline ' + (isJoke ? 'joke' : 'fact'), key: mode + idx, onClick: advance, title: 'Нажмите, чтобы обновить' },
-        h('button', { className: 'tipicon', onClick: toggle, title: isJoke ? 'Показать факт' : 'Показать шутку' }, isJoke ? '😂' : '💡'),
+      h('div', { className: 'tipline ' + (isJoke ? 'joke' : 'fact'), key: mode + idx, onClick: advance, title: tr('Нажмите, чтобы обновить', 'Tap to refresh') },
+        h('button', { className: 'tipicon', onClick: toggle, title: isJoke ? tr('Показать факт', 'Show a fact') : tr('Показать шутку', 'Show a joke') }, isJoke ? '😂' : '💡'),
         h('span', { className: 'tiptext' }, line)),
       // «Оставить заказ» прямо во время слайса (OpenTodo f1e80d67): заявка создаётся МГНОВЕННО,
       // ждать нарезку не нужно — цену проставит фоновый расчёт, а мастер уже видит заказ.
       !props.loading && props.onOrderNow && h('button', { className: 'btn', style: { marginTop: 16, width: 'auto', padding: '12px 20px' }, disabled: props.busy,
         onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); if (props.busy) return; props.onOrderNow(); } },
-        icon('receipt', { size: 18 }), props.busy ? ' Оформляю…' : ' Оставить заказ сейчас'),
+        icon('receipt', { size: 18 }), props.busy ? tr(' Оформляю…', ' Placing order…') : tr(' Оставить заказ сейчас', ' Place order now')),
       // «не ждать»: бот пришлёт цену сообщением, можно выйти или считать ещё (ae4c6c13)
       !props.loading && props.onNotify && h('button', { className: 'btn line', style: { marginTop: 10, width: 'auto', padding: '11px 18px' },
         onClick: function (e) { if (e && e.stopPropagation) e.stopPropagation(); props.onNotify(); } },
-        '🔔 Уведомить, когда посчитается'));
+        tr('🔔 Уведомить, когда посчитается', '🔔 Notify me when the quote is ready')));
   }
 
   // Блок «размер против банковской карты» (idea #6, ScaleRef) удалён по фидбэку владельца
@@ -1415,7 +1437,7 @@
     var wont = v === 'wont_fit';
     var col = wont ? 'var(--red)' : 'var(--amber)';
     var soft = wont ? 'var(--red-soft)' : 'var(--amber-soft)';
-    var head = wont ? 'Не поместится на стол' : 'Возможны сложности с печатью';
+    var head = wont ? tr('Не поместится на стол', 'Does not fit the build plate') : tr('Возможны сложности с печатью', 'Potential printing issues');
     var lead = (dfm[0] && dfm[0].detail) || '';
     var canScale = wont && r.scale_max_pct && r.scale_max_pct < 100;
     return h('div', { className: 'card', style: { marginTop: 14, borderColor: soft } },
@@ -1423,19 +1445,19 @@
         icon(wont ? 'bed' : 'info', { size: 18, style: { color: col } }),
         h('span', { style: { fontWeight: 700, fontSize: 15, color: col } }, head),
         // при approx/refining вердикт предварительный — маленькая приписка, без отдельного элемента
-        (r.approx || r.refining) ? h('span', { style: { marginLeft: 'auto', fontSize: 11.5, color: 'var(--faint)' } }, 'предварительно') : null),
+        (r.approx || r.refining) ? h('span', { style: { marginLeft: 'auto', fontSize: 11.5, color: 'var(--faint)' } }, tr('предварительно', 'Estimated')) : null),
       lead && h('div', { style: { marginTop: 6, fontSize: 13, color: 'var(--muted)', lineHeight: 1.4 } }, lead),
       // рычаг scale-to-fit — только для «не влезет» и если расчёт дал допустимый масштаб под стол
       canScale && h('button', { className: 'lever', type: 'button', style: { marginTop: 11 },
         disabled: app.busy || app.recalcPending,
         onClick: function () { if (app.busy || app.recalcPending) return; app.tweak({ scale_pct: r.scale_max_pct }); } },
-        icon('sliders', { size: 15 }), h('span', null, 'Уменьшить до ', h('b', null, r.scale_max_pct + '%')),
-        h('em', null, 'под стол')),
+        icon('sliders', { size: 15 }), h('span', null, tr('Уменьшить до ', 'Scale down to '), h('b', null, r.scale_max_pct + '%')),
+        h('em', null, tr('под стол', 'to fit the build plate'))),
       // «Подробнее» — раскрытие построчных проверок (прозрачность вместо чёрного ящика)
       dfm.length > 0 && h('button', { onClick: function () { setOpen(!open); },
         style: { marginTop: 11, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent',
           border: 0, padding: '0 2px', cursor: 'pointer', color: 'var(--muted)', fontSize: 12.5, fontWeight: 600 } },
-        open ? 'Скрыть проверки' : 'Подробнее',
+        open ? tr('Скрыть проверки', 'Hide checks') : tr('Подробнее', 'Details'),
         icon('chev', { size: 13, style: { transform: open ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' } })),
       open && h('div', { className: 'card', style: { marginTop: 9 } },
         h('div', { className: 'bd' }, dfm.map(function (row, i) {
@@ -1445,7 +1467,7 @@
               row.title),
             h('span', { className: 'v', style: { color: dfmColor(row.status), textAlign: 'right', maxWidth: '58%', fontFamily: 'inherit', fontWeight: 500 } }, row.detail));
         })),
-        h('p', { className: 'hint', style: { marginTop: 4 } }, 'Оценка по геометрии — мастер проверит перед печатью')));
+        h('p', { className: 'hint', style: { marginTop: 4 } }, tr('Оценка по геометрии — мастер проверит перед печатью', 'Estimated from geometry. The shop will check it before printing.'))));
   }
 
   // Строка доставки на смете (A2): показывает, куда и почём уедет заказ, если клиент задал
@@ -1469,11 +1491,11 @@
           h('b', { style: { fontSize: 13.5 } }, '🚚 ', t.name),
           h('span', { className: 'sub', style: { display: 'block', marginTop: 2 } }, cfg.default_address)),
         h('b', { className: 'mono', style: { color: cost > 0 ? 'var(--price)' : 'var(--ok, #3a9)', flex: '0 0 auto' } },
-          cost > 0 ? API.fmt(cost) : 'бесплатно')),
+          cost > 0 ? API.fmt(cost) : tr('бесплатно', 'Free'))),
       cost > 0 && h('div', { className: 'mono', style: { marginTop: 8, fontSize: 13 } },
-        'Итого с доставкой: ', h('b', { style: { color: 'var(--price)' } }, API.fmt(sum + cost))),
+        tr('Итого с доставкой: ', 'Total with delivery: '), h('b', { style: { color: 'var(--price)' } }, API.fmt(sum + cost))),
       h('p', { className: 'hint', style: { marginTop: 6 } },
-        'Адрес из профиля — изменить можно там же.'));
+        tr('Адрес из профиля — изменить можно там же.', 'Change your delivery address in your profile.')));
   }
 
   function Quote(props) {
@@ -1540,16 +1562,16 @@
       // (полный 3mf + россыпь STL и т.п.) — считаем и показываем ВЫБРАННЫЙ. Смена комплекта
       // подменяет модель токеном нового комплекта и тихо пересчитывает смету.
       (m.file_variants && m.file_variants.length > 1) && h('div', { style: { marginTop: 14 } },
-        h(Lab, null, 'Вариант набора'),
+        h(Lab, null, tr('Вариант набора', 'File set')),
         h('div', { className: 'chips' }, m.file_variants.map(function (v) {
           var on = (m.variant_sel || '') === v.key;
           return h('button', { key: v.key, className: 'chip' + (on ? ' on' : ''),
             disabled: app.busy || app.recalcPending,
             onClick: function () { if (!on && !app.recalcPending) app.setFileVariant(v.key); } },
-            v.label, v.files > 1 ? h('small', null, ' · ' + v.files + ' ф.') : null);
+            v.label, v.files > 1 ? h('small', null, ' · ' + v.files + tr(' ф.', ' files')) : null);
         })),
         h('p', { className: 'hint', style: { marginTop: 7 } },
-          'В карточке несколько комплектов файлов одной модели — в расчёт идёт выбранный.')),
+          tr('В карточке несколько комплектов файлов одной модели — в расчёт идёт выбранный.', 'This model has multiple file sets. The quote uses the selected one.'))),
 
       // ПИКЕР ЦВЕТА — ПРЯМО ПОД 3D (редизайн владельца 2026-07-23): выбор цвета мгновенно
       // перекрашивает модель выше (проп colors → setColors, без переслайса). Срочность/постобработка —
@@ -1562,24 +1584,24 @@
           var pl = _qpl, cols = _qcols, colCss = _qcss;
           function dot(css) { return h('span', { className: 'dot-ring', style: { border: 0, width: 15, height: 15, background: css || '#8a97a5', flex: '0 0 auto' } }); }
           return h('div', { style: { marginTop: 14 } },
-            h(Lab, null, 'Цвета печати'),
+            h(Lab, null, tr('Цвета печати', 'Print colors')),
             h('div', { className: 'card', style: { padding: '4px 13px 8px' } },
               (app.cfg.colors_sel || []).map(function (cName, i) {
                 var ci = cols.indexOf(cName);
                 return h(React.Fragment, { key: i },
                   h('div', { style: { display: 'flex', alignItems: 'center', gap: 11, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' } },
-                    h('span', { style: { fontSize: 13, color: 'var(--muted)', flex: '0 0 auto', width: 56 } }, 'Цвет ' + (i + 1)),
+                    h('span', { style: { fontSize: 13, color: 'var(--muted)', flex: '0 0 auto', width: 56 } }, tr('Цвет ', 'Color ') + (i + 1)),
                     h('button', { type: 'button', className: 'dotbtn' + (slotPick === i ? ' on' : ''), disabled: app.busy,
-                      title: cName || 'выбрать цвет', 'aria-label': 'Цвет ' + (i + 1) + (cName ? ': ' + cName : ''),
+                      title: cName || tr('выбрать цвет', 'Choose color'), 'aria-label': tr('Цвет ', 'Color ') + (i + 1) + (cName ? ': ' + cName : ''),
                       style: { background: ci >= 0 ? colCss[ci] : '#8a97a5' },
                       onClick: function () { setSlotPick(slotPick === i ? null : i); } }),
                     h('span', { style: { fontSize: 13.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, cName || '—'),
-                    slotPick !== i && h('span', { style: { marginLeft: 'auto', color: 'var(--faint)', fontSize: 11.5, flex: '0 0 auto' } }, 'тап по кружку — сменить')),
+                    slotPick !== i && h('span', { style: { marginLeft: 'auto', color: 'var(--faint)', fontSize: 11.5, flex: '0 0 auto' } }, tr('тап по кружку — сменить', 'Tap the swatch to change'))),
                   slotPick === i && h('div', { className: 'chips', style: { padding: '2px 0 8px' } }, cols.map(function (c, k) {
                     var isOut = (pl.out_of_stock || []).indexOf(c) >= 0;
                     return h('button', { key: c, disabled: isOut, className: 'chip' + (cName === c ? ' on' : '') + (isOut ? ' oos' : ''),
                       onClick: isOut ? undefined : function () { setSlotPick(null); app.setSlotColor(i, c); } },
-                      dot(colCss[k]), ' ', c, isOut ? h('small', null, ' · нет') : null);
+                      dot(colCss[k]), ' ', c, isOut ? h('small', null, tr(' · нет', ' · Out of stock')) : null);
                   })));
               })));
         })(),
@@ -1596,14 +1618,14 @@
           var ps = (app.options && app.options.plastics) || [];
           if (ps.length < 2) return null;                           // менять не на что
           return h('div', { style: { marginTop: 14 } },
-            h(Lab, null, 'Пластик'),
+            h(Lab, null, tr('Пластик', 'Material')),
             h('div', { className: 'chips' }, ps.map(function (p) {
               var on = app.cfg.plastic_id === p.id;
               return h('button', { key: p.id, type: 'button', className: 'chip' + (on ? ' on' : ''),
                 disabled: app.busy || app.recalcPending,
                 onClick: function () { if (!on) app.setPlastic(p.id); } },
                 icon('spool', { size: 14 }), ' ', p.name,
-                p.price != null && h('small', { style: { opacity: 0.75 } }, ' · ', money(p.price, cur), '/кг'));
+                p.price != null && h('small', { style: { opacity: 0.75 } }, ' · ', money(p.price, cur), tr('/кг', '/kg')));
             })));
         })(),
 
@@ -1615,6 +1637,7 @@
           // мультицвет со слотами (a197bb93): быстрая смена ОДНОГО цвета здесь сбила бы подбор по слотам
           if (app.model && app.model.multicolor && app.cfg.multicolor) return null;
           var CATS = ['Матовый декор', 'Обычный', 'Инженерный', 'Шелковый'];
+          var catLabels = ['Matte colors', 'Standard colors', 'Engineering colors', 'Silk colors'];
           var groups = {};
           CATS.forEach(function (c) { groups[c] = []; });
           ps.forEach(function (p) {
@@ -1634,8 +1657,8 @@
             return h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10 } }, list.map(function (d, i) {
               return h('button', { key: d.p.id + ':' + d.color + ':' + i, type: 'button',
                 className: 'dotbtn' + (isOn(d) ? ' on' : ''), disabled: app.busy,
-                title: d.p.name + (d.color ? ' · ' + d.color : ''),
-                'aria-label': d.p.name + (d.color ? ' · ' + d.color : ''),
+                title: d.p.name + (d.color ? ' · ' + colorLabel(d.color) : ''),
+                'aria-label': d.p.name + (d.color ? ' · ' + colorLabel(d.color) : ''),
                 style: { background: d.css },
                 // до готовности сметы requote невозможен — выбор запоминается (app.pickColor)
                 onClick: function () { if (!isOn(d)) (ready ? app.requote(d.p.id, d.color) : app.pickColor(d.p.id, d.color)); } });
@@ -1648,17 +1671,17 @@
           }
           var firstCat = CATS.filter(function (c) { return groups[c].length; })[0];
           return h('div', { style: { marginTop: 14 } },
-            CATS.map(function (c) {
-              return h(React.Fragment, { key: c }, section('Цвет · ' + c.toLowerCase(), groups[c], c === firstCat));
+            CATS.map(function (c, i) {
+              return h(React.Fragment, { key: c }, section(tr('Цвет · ' + c.toLowerCase(), catLabels[i]), groups[c], c === firstCat));
             }),
             h('p', { className: 'hint', style: { marginTop: 9 } },
-              (curPl.name || '') + (selC ? ' · ' + selC : '') + ' · ' + (curPl.price || '—') + ' ' + cur + '/кг'));
+              (curPl.name || '') + (selC ? ' · ' + colorLabel(selC) : '') + ' · ' + (curPl.price || '—') + ' ' + cur + tr('/кг', '/kg')));
         })()),
 
       h('div', { style: { margin: '14px 2px 0' } },
         h('div', { style: { color: 'var(--muted)', fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 } },
           h('span', { style: { minWidth: 0, flex: 1 } },
-            (m.label || (product && product.label) || 'Модель') + ' · ' + (app.cfg.qty) + ' шт'),
+            (m.label || (product && product.label) || tr('Модель', 'Model')) + ' · ' + (app.cfg.qty) + tr(' шт', ' pcs')),
           // сердечко «Избранное» — только у карточек каталога (у загрузки файла/ссылки
           // модели каталога нет, отмечать нечего)
           product && product.id ? h(FavHeart, { app: app, id: product.id, inline: true }) : null),
@@ -1674,47 +1697,47 @@
                 onClick: function () { setShowBd(!showBd); } }, (r.approx ? '~' : '') + (r.total || ''))
             : (product && product.price > 0
                 ? h('div', { className: 'price' }, '~', money(product.price, cur))
-                : h('div', { className: 'price', style: { color: 'var(--muted)', fontSize: 24 } }, 'Считаем цену…')),
+                : h('div', { className: 'price', style: { color: 'var(--muted)', fontSize: 24 } }, tr('Считаем цену…', 'Calculating price…'))),
           ready && r.total_before && h('span', { style: { color: 'var(--faint)', textDecoration: 'line-through', fontSize: 17, fontWeight: 600 } }, r.total_before),
           ready && r.discount_pct > 0 && h('span', { style: { background: 'var(--accent)', color: '#1a0d02', fontWeight: 800, fontSize: 13, padding: '3px 10px', borderRadius: 999, alignSelf: 'center' } }, '−' + r.discount_pct + '%'),
           // Пульс у цены: до сметы — «считаем/обновляем», после — «уточняем по слайсу», пока
           // фон не снимет refining (тост «Цена уточнена» — app.js, поллинг quote_state).
           refining && !app.recalcPending && h('span', { className: 'refining-badge' },
             h('span', { className: 'rb-dot' }),
-            ready ? 'уточняем по слайсу…' : (product && product.price > 0 ? 'обновляем цену…' : 'считаем…')),
+            ready ? tr('уточняем по слайсу…', 'Updating from slicer results…') : (product && product.price > 0 ? tr('обновляем цену…', 'Updating price…') : tr('считаем…', 'Calculating…'))),
           // правку столов/пластика стола сделали прямо здесь — цена рядом ещё СТАРАЯ (71e15fe6)
           app.recalcPending && h('span', { className: 'refining-badge' },
-            h('span', { className: 'rb-dot' }), 'пересчитываем под новые столы…')),
-        ready && r.discount_pct > 0 && h('div', { style: { color: 'var(--price)', fontSize: 12.5, fontWeight: 600, marginTop: 4 } }, '🎉 Ваша скидка ' + r.discount_pct + '% уже в цене')),
+            h('span', { className: 'rb-dot' }), tr('пересчитываем под новые столы…', 'Updating for the selected build plates…'))),
+        ready && r.discount_pct > 0 && h('div', { style: { color: 'var(--price)', fontSize: 12.5, fontWeight: 600, marginTop: 4 } }, tr('🎉 Ваша скидка ', '🎉 Your ') + r.discount_pct + tr('% уже в цене', '% discount is included'))),
       // тихий фейл слайса (55a1cf8f): инлайн-блок вместо цены, заказ без цены остаётся доступен
       failed && h('div', { className: 'card', style: { marginTop: 14 } },
-        h('div', { style: { fontWeight: 700, fontSize: 15 } }, 'Не получилось посчитать автоматически'),
+        h('div', { style: { fontWeight: 700, fontSize: 15 } }, tr('Не получилось посчитать автоматически', 'Could not calculate a quote automatically')),
         res.error && h('div', { style: { marginTop: 6, fontSize: 13, color: 'var(--muted)', lineHeight: 1.4 } }, res.error),
         res.can_order_unsliced && h('button', { className: 'btn', style: { marginTop: 14 },
           onClick: function () { app.orderUnslicedFor(res.token); } },
-          icon('receipt', { size: 18 }), ' Отправить мастеру на оценку'),
-        h('button', { className: 'btn line', style: { marginTop: 9 }, onClick: function () { app.back(); } }, 'Понятно')),
+          icon('receipt', { size: 18 }), tr(' Отправить мастеру на оценку', ' Request a manual quote')),
+        h('button', { className: 'btn line', style: { marginTop: 9 }, onClick: function () { app.back(); } }, tr('Понятно', 'OK'))),
       ready && h('div', { className: 'specrow' },
         // габарит подсвечиваем красным, когда именно он нарушает стол (verdict=wont_fit) —
         // визуальная связь «размер → проблема» (B2, дизайн-спека)
         r.dims && h('span', { className: 's', style: r.verdict === 'wont_fit' ? { color: 'var(--red)' } : undefined },
-          icon('ruler', { size: 15 }), h('b', null, r.dims), ' мм'),
+          icon('ruler', { size: 15 }), h('b', null, r.dims), tr(' мм', ' mm')),
         // масштаб ≠ 100% — показываем явно: габариты выше уже пересчитаны под него
         r.scale_pct && r.scale_pct !== 100 && h('span', { className: 's' }, '⤢ ', h('b', null, r.scale_pct + '%')),
-        h('span', { className: 's' }, icon('scale', { size: 15 }), h('b', null, r.grams_total), ' г'),
-        h('span', { className: 's' }, icon('clock', { size: 15 }), h('b', null, r.time_total)),
+        h('span', { className: 's' }, icon('scale', { size: 15 }), h('b', null, r.grams_total), tr(' г', ' g')),
+        h('span', { className: 's' }, icon('clock', { size: 15 }), h('b', null, durationLabel(r.time_total))),
         // Набор деталей разложен по столам (defe5dc0): у модели нет родной сетки столов
         // (m.plates<=1 — грид не рисуется), но расчёт разложил детали на несколько печатей.
         !(m.plates > 1) && r.plates > 1 && h('span', { className: 's' },
-          icon('bed', { size: 15 }), h('b', null, r.plates), r.plates < 5 ? ' стола' : ' столов'),
+          icon('bed', { size: 15 }), h('b', null, r.plates), r.plates < 5 ? tr(' стола', ' plates') : tr(' столов', ' plates')),
         // Пункт вердикта печатопригодности (B2): при 'ok' — тихая зелёная галочка-доверие; risky —
         // янтарь; wont_fit — красный. Только когда есть габариты (иначе замера нет — ничего не показываем).
         r.dims && r.verdict === 'ok' && h('span', { className: 's', style: { color: 'var(--price)' } },
-          icon('shield', { size: 15 }), 'Печатается без проблем'),
+          icon('shield', { size: 15 }), tr('Печатается без проблем', 'Ready to print')),
         r.dims && r.verdict === 'risky' && h('span', { className: 's', style: { color: 'var(--amber)' } },
-          icon('info', { size: 15 }), 'Проверьте печатопригодность'),
+          icon('info', { size: 15 }), tr('Проверьте печатопригодность', 'Check printability')),
         r.dims && r.verdict === 'wont_fit' && h('span', { className: 's', style: { color: 'var(--red)' } },
-          icon('bed', { size: 15 }), 'Не влезает на стол')),
+          icon('bed', { size: 15 }), tr('Не влезает на стол', 'Does not fit the build plate'))),
       // Плашка-предупреждение DFM (B2) — заметная карточка для risky/wont_fit; ok/нет вердикта → null.
       ready && !failed && h(DfmBanner, { r: r, app: app }),
       // Лояльность на чекауте (idea #11): прогресс к следующему уровню/перку — заказ приближает к нему.
@@ -1722,19 +1745,21 @@
         var pr = app.headerProfile;
         if (!pr || !(pr.to_next_xp > 0)) return null;
         return h('div', { className: 'loyalty' }, icon('star', { size: 14, style: { color: 'var(--amber)' } }),
-          h('span', null, 'Этот заказ приближает к «', (pr.next_title || ('уровню ' + ((pr.level || 0) + 1))), '» — осталось ', pr.to_next_xp, ' XP',
-            pr.next_perk ? h('em', null, ' · откроется: ' + pr.next_perk) : null));
+          h('span', null, tr('Этот заказ приближает к «', 'This order gets you closer to “'),
+            (pr.next_title || (tr('уровню ', 'level ') + ((pr.level || 0) + 1))), tr('» — осталось ', '” · '),
+            pr.to_next_xp, tr(' XP', ' XP to go'),
+            pr.next_perk ? h('em', null, tr(' · откроется: ', ' · Unlocks: ') + pr.next_perk) : null));
       })(),
       ((r.term || r.eta) || (r.queue && r.queue.count)) && h('div', { className: 'metaline' },
         // Срок (B3): обещанный клиенту term (сегодня + дни из настроек) в приоритете, иначе очередь-
         // осознанный eta. Для срочного заказа тег акцентный (.tag.warm) с иконкой bolt.
         (r.term || r.eta) && (r.urgency === 'rush'
-          ? h('span', { className: 'tag warm' }, icon('bolt'), ' Срочно, готово к ', (r.term || r.eta))
-          : h('span', { className: 'tag' }, icon('cal'), ' Готово к ', (r.term || r.eta))),
-        r.queue && r.queue.count > 0 && h('span', { className: 'tag warm' }, icon('clock'), ' В очереди ', r.queue.count, ' зак.'),
+          ? h('span', { className: 'tag warm' }, icon('bolt'), tr(' Срочно, готово к ', ' Rush: ready by '), (r.term || r.eta))
+          : h('span', { className: 'tag' }, icon('cal'), tr(' Готово к ', ' Ready by '), (r.term || r.eta))),
+        r.queue && r.queue.count > 0 && h('span', { className: 'tag warm' }, icon('clock'), tr(' В очереди ', ' In queue: '), r.queue.count, tr(' зак.', ' orders')),
         // живой статус принтера (idea #8): прямо сейчас печатается N% текущей работы
         r.queue && r.queue.printing && h('span', { className: 'tag', style: { color: 'var(--price)', borderColor: 'var(--price-soft)' } },
-          icon('printer'), ' Печатается ', r.queue.printing.progress, '%')),
+          icon('printer'), tr(' Печатается ', ' Printing: '), r.queue.printing.progress, '%')),
       (r.warnings && r.warnings.length > 0) && h('div', { className: 'metaline' },
         r.warnings.map(function (w, i) { return h('span', { key: i, className: 'tag', style: { color: 'var(--amber)', borderColor: 'var(--amber-soft)' } }, icon('info'), ' ', w); })),
       // Пока идёт фоновое уточнение слайсом — об этом уже сказано у самой цены (refining-badge
@@ -1742,7 +1767,7 @@
       // (например requote без printer/quality — бэк не запустил фон), возвращаем старый текст.
       r.approx && !refining && h('div', { className: 'metaline' },
         h('span', { className: 'tag', style: { color: 'var(--amber)', borderColor: 'var(--amber-soft)' } },
-          icon('info'), ' Быстрый пересчёт — мастер уточнит цену при заказе')),
+          icon('info'), tr(' Быстрый пересчёт — мастер уточнит цену при заказе', ' Quick estimate. The shop will confirm the price.'))),
 
       // Выбор столов ПРЯМО на смете (OpenTodo 71e15fe6: «вернуть возможность выбирать столы
       // не из „Редактирования“, а с основной страницы заказа») — тот же блок, что в
@@ -1764,12 +1789,12 @@
             label);
         }
         return h('div', { style: { marginTop: 14 } },
-          h(Lab, null, 'Срочность'),
+          h(Lab, null, tr('Срочность', 'Turnaround')),
           h('div', { className: 'chips' },
-            chip(false, '🐢 Обычно'),
+            chip(false, tr('🐢 Обычно', '🐢 Standard')),
             h('button', { className: 'chip' + (app.cfg.urgent ? ' on' : ''), disabled: app.busy || app.recalcPending,
               onClick: function () { if (app.cfg.urgent) return; app.tweak({ urgent: true }); } },
-              icon('bolt', { size: 15 }), ' Срочно', oo.urgent_k ? (' ×' + oo.urgent_k) : '')));
+              icon('bolt', { size: 15 }), tr(' Срочно', ' Rush'), oo.urgent_k ? (' ×' + oo.urgent_k) : '')));
       })(),
 
       // Постобработка (B4) — ПОД выбором цвета. Тап по услуге меняет выбор + цену МГНОВЕННО и
@@ -1800,25 +1825,25 @@
           var okCols = (cheap.colors || []).filter(function (c) { return (cheap.out_of_stock || []).indexOf(c) < 0; });
           levers.push(h('button', { key: 'pl', className: 'lever', type: 'button', disabled: app.busy,
             onClick: function () { app.requote(cheap.id, okCols[0] || (cheap.colors || [])[0] || ''); } },
-            icon('spool', { size: 15 }), h('span', null, 'На ', h('b', null, cheap.name)),
-            h('em', null, cheap.price + ' ' + (o.currency || 'руб.') + '/кг')));
+            icon('spool', { size: 15 }), h('span', null, tr('На ', 'Switch to '), h('b', null, cheap.name)),
+            h('em', null, cheap.price + ' ' + (o.currency || 'руб.') + tr('/кг', '/kg'))));
         }
         if (!levers.length) return null;
         return h('div', { style: { marginTop: 14 } },
-          h(Lab, null, '💡 Сделать дешевле'),
+          h(Lab, null, tr('💡 Сделать дешевле', '💡 Save on this print')),
           h('div', { className: 'levers' }, levers));
       })(),
       lines.length > 0 && h('button', { onClick: function () { setShowBd(!showBd); },
         style: { marginTop: 12, display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent',
           border: 0, padding: '0 2px', cursor: 'pointer', color: 'var(--muted)', fontSize: 12.5, fontWeight: 600 } },
-        icon('receipt', { size: 14 }), showBd ? 'Скрыть расчётник' : 'Из чего складывается цена',
+        icon('receipt', { size: 14 }), showBd ? tr('Скрыть расчётник', 'Hide price breakdown') : tr('Из чего складывается цена', 'Price breakdown'),
         icon('chev', { size: 13, style: { transform: showBd ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' } })),
       showBd && h('div', { className: 'card', style: { marginTop: 9 } },
         h('div', { className: 'bd' }, lines.map(function (ln, i) {
           var isDisc = /−/.test(ln[1]);
           return h('div', { key: i, className: 'r' + (isDisc ? ' disc' : '') },
             h('span', { className: 'k' }, ln[0]), h('span', { className: 'v' }, ln[1]));
-        }), h('div', { className: 'r total' }, h('span', { className: 'k' }, 'Итого'), h('span', { className: 'v' }, r.total)))),
+        }), h('div', { className: 'r total' }, h('span', { className: 'k' }, tr('Итого', 'Total')), h('span', { className: 'v' }, r.total)))),
 
       // Доставка по умолчанию (A2): заказ в один тап уедет по адресу из профиля, поэтому
       // клиент должен увидеть доставку и итог с ней ЗДЕСЬ, до кнопки «Оставить заказ», —
@@ -1839,30 +1864,30 @@
         onClick: function () {
           if (app.recalcPending) return;
           if (ready) { app.placeOrder(); return; }
-          if (app.pendingAction === 'order') { app.deferAction(null); app.toast('Отменил — заказ не оформится'); return; }
-          app.deferAction('order'); app.toast('Оформлю заказ сразу, как досчитаю цену');
+          if (app.pendingAction === 'order') { app.deferAction(null); app.toast(tr('Отменил — заказ не оформится', 'Order request canceled')); return; }
+          app.deferAction('order'); app.toast(tr('Оформлю заказ сразу, как досчитаю цену', 'Your order will be placed when the quote is ready'));
         } },
         icon('receipt', { size: 18 }),
-        app.recalcPending ? ' Пересчитываем цену…'
-          : (ready ? ' Оставить заказ'
-            : (app.pendingAction === 'order' ? ' Оформится после расчёта — отменить' : ' Оставить заказ'))),
+        app.recalcPending ? tr(' Пересчитываем цену…', ' Updating price…')
+          : (ready ? tr(' Оставить заказ', ' Place order')
+            : (app.pendingAction === 'order' ? tr(' Оформится после расчёта — отменить', ' Will order after quote · Cancel') : tr(' Оставить заказ', ' Place order')))),
       !failed && h('button', { className: 'btn soft', disabled: app.busy || app.recalcPending,
         onClick: function () {
           if (app.recalcPending) return;
           if (ready) { app.addCart(); return; }
-          if (app.pendingAction === 'cart') { app.deferAction(null); app.toast('Отменил'); return; }
-          app.deferAction('cart'); app.toast('Добавлю в корзину сразу, как досчитаю цену');
+          if (app.pendingAction === 'cart') { app.deferAction(null); app.toast(tr('Отменил', 'Canceled')); return; }
+          app.deferAction('cart'); app.toast(tr('Добавлю в корзину сразу, как досчитаю цену', 'The model will be added when the quote is ready'));
         } },
         icon('cart', { size: 18 }),
-        app.recalcPending ? ' Пересчитываем цену…'
-          : (ready ? ' Добавить в корзину'
-            : (app.pendingAction === 'cart' ? ' Добавится после расчёта — отменить' : ' Добавить в корзину'))),
-      !failed && h('button', { className: 'btn line', disabled: !m.token, onClick: function () { app.go('config'); } }, icon('pencil', { size: 17 }), ' Изменить параметры'),
+        app.recalcPending ? tr(' Пересчитываем цену…', ' Updating price…')
+          : (ready ? tr(' Добавить в корзину', ' Add to cart')
+            : (app.pendingAction === 'cart' ? tr(' Добавится после расчёта — отменить', ' Will add after quote · Cancel') : tr(' Добавить в корзину', ' Add to cart')))),
+      !failed && h('button', { className: 'btn line', disabled: !m.token, onClick: function () { app.go('config'); } }, icon('pencil', { size: 17 }), tr(' Изменить параметры', ' Edit options')),
       h('div', { style: { display: 'flex', gap: 8, marginTop: 12 } },
         // recalcPending — смета на сервере ещё от прошлого набора столов, PDF/ссылка ушли бы со старой ценой
-        [['doc', 'PDF', function () { if (!ready || app.recalcPending) { app.toast('Смета ещё считается'); return; } app.pdf(); }],
-         ['share', 'Поделиться', function () { if (!ready || app.recalcPending) { app.toast('Смета ещё считается'); return; } app.share(); }],
-         ['refresh', 'Заново', function () { app.reset(); }]].map(function (a) {
+        [['doc', 'PDF', function () { if (!ready || app.recalcPending) { app.toast(tr('Смета ещё считается', 'The quote is still being calculated')); return; } app.pdf(); }],
+         ['share', tr('Поделиться', 'Share'), function () { if (!ready || app.recalcPending) { app.toast(tr('Смета ещё считается', 'The quote is still being calculated')); return; } app.share(); }],
+         ['refresh', tr('Заново', 'Start over'), function () { app.reset(); }]].map(function (a) {
           return h('button', { key: a[1], type: 'button', onClick: a[2],
             style: { flex: 1, minHeight: 42, display: 'flex', alignItems: 'center', justifyContent: 'center',
               gap: 6, border: 0, borderRadius: 12, background: 'transparent', cursor: 'pointer',
@@ -1877,7 +1902,7 @@
     var bd = props.bd;
     if (!bd || !bd.rows || !bd.rows.length) return null;
     return h('div', { className: 'card', style: { marginTop: props.gap != null ? props.gap : 12 } },
-      props.title !== false && h('div', { style: { fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginBottom: 4 } }, props.title || 'Расчётник'),
+      props.title !== false && h('div', { style: { fontSize: 12.5, color: 'var(--muted)', fontWeight: 600, marginBottom: 4 } }, props.title || tr('Расчётник', 'Price breakdown')),
       h('div', { className: 'bd' },
         bd.rows.map(function (r, i) {
           return h('div', { key: i, className: 'r' + (r.discount ? ' disc' : '') },

@@ -1,5 +1,6 @@
 // plastics.jsx — «Пластики»: склад по цветам, катушки, карточка материала.
 
+import { lt } from '../language.js';
 import { DIcon } from '../icons.jsx';
 import { AppCtx, Sec, Empty, Drawer, Bar, Field } from '../ui.jsx';
 import { call, useApi } from '../api.jsx';
@@ -50,27 +51,27 @@ export function PlasticsScreen() {
   }, [list]);
 
   const buyText = low.slice(0, 6).map((l) => `${l.plastic} ${l.color} (${grams(l.stock)})`).join(' · ')
-    + (low.length > 6 ? ` · и ещё ${low.length - 6}` : '');
+    + (low.length > 6 ? lt(` · и ещё ${low.length - 6}`, ` · and ${low.length - 6} more`) : '');
 
   const listPane = <>
     <div className="ms-tools">
-      <Search value={q} onChange={setQ} placeholder="Материал…" />
-      <button className="ib" title="Обновить" onClick={p.reload}><DIcon n="refresh" size={16} /></button>
+      <Search value={q} onChange={setQ} placeholder={lt('Материал…', 'Material…')} />
+      <button className="ib" title={lt('Обновить', 'Refresh')} onClick={p.reload}><DIcon n="refresh" size={16} /></button>
       <button className="db" onClick={() => setDrawer('new')}>
-        <DIcon n="plus" size={15} />Новый пластик
+        <DIcon n="plus" size={15} />{lt('Новый пластик', 'Add material')}
       </button>
     </div>
 
     {low.length ? <div className="warn" style={{ marginBottom: 14 }}>
       <DIcon n="spool" size={15} />
-      <span style={{ flex: 1, minWidth: 0 }}>Докупить: {buyText}</span>
+      <span style={{ flex: 1, minWidth: 0 }}>{lt('Докупить:', 'Restock:')} {buyText}</span>
       <ABtn kind="sm line" style={{ marginLeft: 'auto', color: 'var(--amber)', borderColor: 'rgba(255,176,32,.35)', flexShrink: 0 }}
         onClick={async () => {
           try {
-            await call('adminTask', { action: 'add', title: 'Заказать пластик: ' + buyText });
-            toast('Задача «Заказать пластик» создана', { kind: 'ok' });
+            await call('adminTask', { action: 'add', title: lt('Заказать пластик: ', 'Order material: ') + buyText });
+            toast(lt('Задача «Заказать пластик» создана', 'Restock task created'), { kind: 'ok' });
           } catch (e) { toast(e.message, { kind: 'warn2' }); }
-        }}>В задачи</ABtn>
+        }}>{lt('В задачи', 'Add task')}</ABtn>
     </div> : null}
 
     <Cc2Bar sp={sp} plastics={list} onChanged={p.reload} />
@@ -79,13 +80,13 @@ export function PlasticsScreen() {
       <div className="twrap">
         <table className="tbl">
           <thead><tr>
-            <th>Материал</th>
-            <th style={{ width: 80 }}>Тип</th>
-            <th style={{ width: 110, textAlign: 'right' }}>{curSym()}/кг</th>
-            <th style={{ width: 240 }}>Остаток</th>
-            <th style={{ width: 80 }}>Брак</th>
-            <th style={{ width: 80 }}>Коэф</th>
-            <th style={{ width: 100 }}>Расчётов</th>
+            <th>{lt('Материал', 'Material')}</th>
+            <th style={{ width: 80 }}>{lt('Тип', 'Type')}</th>
+            <th style={{ width: 110, textAlign: 'right' }}>{curSym()}{lt('/кг', '/kg')}</th>
+            <th style={{ width: 240 }}>{lt('Остаток', 'Stock')}</th>
+            <th style={{ width: 80 }}>{lt('Брак', 'Failure allowance')}</th>
+            <th style={{ width: 80 }}>{lt('Коэф', 'Factor')}</th>
+            <th style={{ width: 100 }}>{lt('Расчётов', 'Quotes')}</th>
           </tr></thead>
           <tbody>
             {shown.map((x) => {
@@ -100,8 +101,8 @@ export function PlasticsScreen() {
                       style={{ background: css[c] || 'var(--raise)', width: 20, height: 20, marginLeft: i ? -7 : 0 }} />)}
                   </span> : null}
                   <span className="oname">{x.name}</span>
-                  {x.is_default ? <span className="stb amber">★ умолч.</span> : null}
-                  {!x.is_active ? <span className="stb gray">выкл</span> : null}
+                  {x.is_default ? <span className="stb amber">{lt('★ умолч.', '★ Default')}</span> : null}
+                  {!x.is_active ? <span className="stb gray">{lt('выкл', 'Off')}</span> : null}
                 </div></td>
                 <td className="mono faint">{x.material}</td>
                 <td className="mono" style={{ textAlign: 'right' }}>{money(x.price)}</td>
@@ -122,11 +123,11 @@ export function PlasticsScreen() {
         </table>
       </div>
       <div className="hint" style={{ marginTop: 10 }}>
-        полоса остатка — сумма по цветам к ёмкости 1 кг на цвет · красная, если хотя бы один цвет
-        ниже своего порога · порог алерта настраивается по цвету в карточке материала
+        {lt('полоса остатка — сумма по цветам к ёмкости 1 кг на цвет · красная, если хотя бы один цвет ниже своего порога · порог алерта настраивается по цвету в карточке материала',
+          'Stock bars use a capacity of 1 kg per color. Red means at least one color is below its alert threshold. Edit the threshold in the material card.')}
       </div>
-    </> : <Empty ic="spool" t="Материалов нет" ds="Добавьте первый пластик"
-      cta="Новый пластик" onCta={() => setDrawer('new')} />}
+    </> : <Empty ic="spool" t={lt('Материалов нет', 'No materials')} ds={lt('Добавьте первый пластик', 'Add your first material.')}
+      cta={lt('Новый пластик', 'Add material')} onCta={() => setDrawer('new')} />}
     </Screen>
   </>;
 
@@ -137,7 +138,7 @@ export function PlasticsScreen() {
         cats={(p.data && p.data.plastic_categories) || []}
         qualities={(presets.data && presets.data.quality) || []}
         failureDefault={p.data && p.data.failure_default}
-        onSaved={p.reload} /> : <PickOne what="материал" />} />
+        onSaved={p.reload} /> : <PickOne what={lt('материал', 'a material')} />} />
     {drawer === 'new' && <NewPlasticDrawer onClose={() => setDrawer(null)} onSaved={p.reload}
       types={(p.data && p.data.material_types) || []}
       cats={(p.data && p.data.plastic_categories) || []} />}
@@ -672,7 +673,7 @@ function SpoolsSec({ p, spools, onSaved }) {
           <button className="db sm line" title="Поставить катушку на весы: остаток = вес минус тара"
             onClick={() => setEdit({ id: s.id, kind: 'weigh', value: '', tare: s.tare || p.spool_weight || '' })}>Весы</button>
           <button className="db sm line" title="Ввести остаток филамента"
-            onClick={() => setEdit({ id: s.id, kind: 'actual', value: '' })}>Остаток</button>
+            onClick={() => setEdit({ id: s.id, kind: 'actual', value: '' })}>{lt('Остаток', 'Stock')}</button>
         </>}
         {cc2 && !s.cc2_id && s.status !== 'archived' ? <button className="db sm line"
           title="Завести эту катушку на принтере — дальше её остаток ведёт он"
@@ -795,7 +796,7 @@ function NewPlasticDrawer({ onClose, onSaved, types, cats }) {
   const [f, setF] = useState({ name: '', material: types[0] || 'PLA', category: AUTO_CAT,
     price: '', density: '1.24', description: '', spool_weight: '' });
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
-  return <Drawer title="Новый пластик" sub="появится в каталоге и калькуляторе" onClose={onClose}
+  return <Drawer title={lt('Новый пластик', 'Add material')} sub="появится в каталоге и калькуляторе" onClose={onClose}
     footer={<>
       <button className="db line" onClick={onClose}>Отмена</button>
       <ABtn disabled={!f.name.trim() || !f.price} onClick={async () => {
@@ -816,7 +817,7 @@ function NewPlasticDrawer({ onClose, onSaved, types, cats }) {
         <input className="inp" placeholder="Elegoo PLA Matte" value={f.name}
           onChange={(e) => set('name', e.target.value)} /></Field>
       <div className="frow">
-        <Field l="Тип">
+        <Field l={lt('Тип', 'Type')}>
           <select className="sel" value={f.material} onChange={(e) => set('material', e.target.value)}>
             {types.map((t) => <option key={t} value={t}>{t}</option>)}
           </select></Field>

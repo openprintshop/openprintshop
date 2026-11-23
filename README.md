@@ -6,8 +6,9 @@ printers from a desktop admin on the studio PC.
 
 [Русская версия → README.ru.md](README.ru.md)
 
-> **Language:** the user interface is in Russian for now; most code comments and docs are in
-> Russian too. Translations are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+> **Language:** Russian is the default. Append `?lang=en` to `/app/` or `/app/desk/` for English
+> in the model-to-order workflow and the desktop order, pricing, printer overview and materials
+> screens. The browser remembers the choice. Use `?lang=ru` to switch back.
 
 ## What it does
 
@@ -15,8 +16,8 @@ printers from a desktop admin on the studio PC.
 
 - send a model file (`.stl`, `.3mf`, `.obj`, `.step`, `.zip`) or a link to Printables,
   Thingiverse or a direct file;
-- see a 3D preview and get a price in seconds, then refine it: plastic, colour, quality,
-  strength, quantity, urgency;
+- see a 3D preview and get a price in seconds, then refine the material, colour, layer height,
+  quantity and urgency;
 - cart and orders with statuses, chat with the studio, online payment through Telegram Payments
   (with the studio's own payment provider), delivery options and tracking, a PDF quote;
 - a catalogue of ready-made products and a gridfinity organizer configurator.

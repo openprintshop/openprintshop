@@ -1,5 +1,6 @@
 // app.js — Print Studio mini-app shell: routing, state, Telegram bridge.
 (function () {
+  var tr = window.PSLocale ? window.PSLocale.t : function (ru) { return ru; };
   var h = React.createElement;
   var useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
   var icon = window.icon, API = window.API;
@@ -143,44 +144,44 @@
   var TITLES = {
     // model без заголовка (редизайн поиска F4): экран открывается баром с запросом,
     // строка «Поиск моделей» дублировала бы его
-    hub: [null, null], model: [null, null], parametric: ['Настраиваемые модели', 'свой текст'], config: ['Параметры', 'шаг 2/3'],
-    slicing: ['Смета', 'считаю…'], quote: ['Смета', 'готово'], orders: ['Мои заказы', null],
-    cart: ['Корзина', null], collection: ['Каталог', null], models: ['Мои модели', null],
-    custom: ['Индивидуальный заказ', null], customizer: [null, null], profile: ['Профиль', null],
-    products: ['Готовые изделия', null],
-    apps: ['Приложения', null],   // витрина инструментов клиента (2026-09-02)
+    hub: [null, null], model: [null, null], parametric: [tr('Настраиваемые модели', 'Customizable models'), tr('свой текст', 'Custom text')], config: [tr('Параметры', 'Print options'), tr('шаг 2/3', 'Step 2 of 3')],
+    slicing: [tr('Смета', 'Quote'), tr('считаю…', 'Calculating…')], quote: [tr('Смета', 'Quote'), tr('готово', 'Ready')], orders: [tr('Мои заказы', 'My orders'), null],
+    cart: [tr('Корзина', 'Cart'), null], collection: [tr('Каталог', 'Catalog'), null], models: [tr('Мои модели', 'My models'), null],
+    custom: [tr('Индивидуальный заказ', 'Custom order'), null], customizer: [null, null], profile: [tr('Профиль', 'Profile'), null],
+    products: [tr('Готовые изделия', 'Ready-made prints'), null],
+    apps: [tr('Приложения', 'Tools'), null],   // витрина инструментов клиента (2026-09-02)
     planner: ['Планировщик стены', 'Multiboard'],
     // без заголовка: конфигуратору дорог каждый пиксель высоты (3D-сцена + панели)
     gridfinity: [null, null],
     workshop: ['Мастерская', 'органайзеры'], gfxProject: [null, null],
-    catalog: ['Каталог пластиков', null], help: ['Как это работает', null],
-    admin: ['Пульт', 'мастер'], chat: ['Чат с мастером', null],
-    adminDash: ['Дашборд', 'мастер'], adminOrders: ['Заказы', 'мастер'], adminOrder: ['Заказ', 'мастер'],
-    adminQueue: ['Очередь печати', 'мастер'], adminPrinter: ['Принтер', 'LIVE'], adminStatus: ['Статус системы', 'мастер'],
+    catalog: [tr('Каталог пластиков', 'Materials catalog'), null], help: [tr('Как это работает', 'How it works'), null],
+    admin: [tr('Пульт', 'Overview'), 'мастер'], chat: [tr('Чат с мастером', 'Chat with the shop'), null],
+    adminDash: [tr('Дашборд', 'Dashboard'), 'мастер'], adminOrders: [tr('Заказы', 'Orders'), 'мастер'], adminOrder: ['Заказ', 'мастер'],
+    adminQueue: ['Очередь печати', 'мастер'], adminPrinter: [tr('Принтер', 'Printer'), 'LIVE'], adminStatus: ['Статус системы', 'мастер'],
     adminService: ['Обслуживание', 'ТО'],
     adminSelf: ['Печать для себя', 'мастер'],
-    adminPlastics: ['Пластики', 'мастер'], adminPromos: ['Промокоды', 'мастер'], adminSettings: ['Цены', 'мастер'],
+    adminPlastics: [tr('Пластики', 'Materials'), 'мастер'], adminPromos: [tr('Промокоды', 'Promo codes'), 'мастер'], adminSettings: ['Цены', 'мастер'],
     adminPriceCalc: ['Калькулятор', 'мастер'],
     adminCalcQueue: ['Разбор ссылок', 'мастер'],
     adminJournal: ['Журнал печатей', 'мастер'],
-    adminPrint: ['Печать', 'мастер'], adminPricing: ['Цены и скидки', 'мастер'],
+    adminPrint: [tr('Печать', 'Print queue'), 'мастер'], adminPricing: [tr('Цены и скидки', 'Pricing & discounts'), 'мастер'],
     adminMasterLog: ['Журнал мастера', 'мастер'],
-    adminDelivery: ['Доставка', 'мастер'], adminStaff: ['Команда', 'мастер'],
-    adminDiscounts: ['Скидки', 'мастер'], adminShades: ['Оттенки', 'мастер'], adminCollectionAdmin: ['Коллекция', 'мастер'],
-    adminProducts: ['Готовые изделия', 'мастер'],
-    adminPrinters: ['Принтеры', 'мастер'],
-    adminActivity: ['Активность', 'мастер'], adminBigData: ['Big Data', 'мастер'],
-    adminClients: ['Клиенты', 'мастер'], adminClient: ['Клиент', 'мастер'], adminTasks: ['Задачи', 'мастер'],
-    adminNotifs: ['Уведомления', 'мастер'],
-    adminErrors: ['Ошибки', 'телеметрия сбоев'],
+    adminDelivery: [tr('Доставка', 'Delivery'), 'мастер'], adminStaff: ['Команда', 'мастер'],
+    adminDiscounts: ['Скидки', 'мастер'], adminShades: ['Оттенки', 'мастер'], adminCollectionAdmin: [tr('Коллекция', 'Library'), 'мастер'],
+    adminProducts: [tr('Готовые изделия', 'Ready-made prints'), 'мастер'],
+    adminPrinters: [tr('Принтеры', 'Printers'), 'мастер'],
+    adminActivity: [tr('Активность', 'Activity'), 'мастер'], adminBigData: ['Big Data', 'мастер'],
+    adminClients: [tr('Клиенты', 'Customers'), 'мастер'], adminClient: [tr('Клиент', 'Customer'), 'мастер'], adminTasks: [tr('Задачи', 'Tasks'), 'мастер'],
+    adminNotifs: [tr('Уведомления', 'Notifications'), 'мастер'],
+    adminErrors: [tr('Ошибки', 'Errors'), 'телеметрия сбоев'],
     adminKb: ['База знаний', 'инструкции студии'],
     adminFamilies: ['Семейные счета', 'мастер'],
     adminPrintClassify: ['Чья печать?', 'мастер'],
     adminMore: ['Ещё', 'мастер'],
     // экраны, добавленные ради паритета с настольной админкой (2026-09-02)
-    adminPlan: ['План недели', 'дедлайны × мощность'],
+    adminPlan: [tr('План недели', 'Weekly plan'), 'дедлайны × мощность'],
     adminStudio: ['Настройки', 'бренд · доступ · поведение бота'],
-    adminCommunity: ['Сообщество', 'база знаний · чат владельцев'],
+    adminCommunity: [tr('Сообщество', 'Community'), 'база знаний · чат владельцев'],
     adminCalib: ['Калибровка', 'кампании · паспорта'],
   };
 
@@ -199,10 +200,10 @@
   // корзины (ProfileChip), а его место между «Расчётом» и «Каталогом» заняли «Приложения» —
   // витрина инструментов (органайзер в ящик и другие, screens_apps.js).
   var TABS = [
-    { key: 'hub', label: 'Расчёт', ic: 'coin' },
-    { key: 'apps', label: 'Приложения', ic: 'apps' },
-    { key: 'collection', label: 'Каталог', ic: 'globe' },
-    { key: 'orders', label: 'Заказы', ic: 'receipt' },
+    { key: 'hub', label: tr('Расчёт', 'Quote'), ic: 'coin' },
+    { key: 'apps', label: tr('Приложения', 'Tools'), ic: 'apps' },
+    { key: 'collection', label: tr('Каталог', 'Catalog'), ic: 'globe' },
+    { key: 'orders', label: tr('Заказы', 'Orders'), ic: 'receipt' },
   ];
   // Подсветка таба для дочерних клиентских экранов: мастерская органайзеров и планировщик
   // открываются из «Приложений», и таб должен гореть, пока клиент внутри них.
@@ -220,7 +221,7 @@
     var bs = useState(''); var broken = bs[0], setBroken = bs[1];
     var letter = String(u.first_name || u.username || '').trim().charAt(0).toUpperCase();
     var showImg = !!src && broken !== src;
-    return h('button', { className: 'profchip' + (props.on ? ' on' : ''), type: 'button', onClick: props.onClick, 'aria-label': 'Профиль' },
+    return h('button', { className: 'profchip' + (props.on ? ' on' : ''), type: 'button', onClick: props.onClick, 'aria-label': tr('Профиль', 'Profile') },
       h('span', { className: 'pc-wrap' },
         showImg
           ? h('img', { className: 'pc-av', src: src, alt: '', onError: function () { setBroken(src); } })
@@ -903,7 +904,7 @@
         handleModelResp(j, '', true, { kind: 'collection', id: item.id, label: item.label || '' });
       }).catch(function () {
         if (productGuard.current !== item.id) return;
-        handleModelResp({ ok: false, error: 'Сеть недоступна' }, '', true);
+        handleModelResp({ ok: false, error: tr('Сеть недоступна', 'Connection unavailable') }, '', true);
       });
     }
     // Отложенное действие карточки (фидбэк 2026-07-11): нажали «Оставить заказ»/«В корзину»,
@@ -1004,7 +1005,7 @@
       setRecalcPending(true);   // денежный контракт: пока смета не от нового комплекта — заказ гасим
       API.fileVariant(mdl.token, key).then(function (j) {
         if ((modelRef.current || {}).token !== mdl.token) return;   // успели открыть другую модель
-        if (!j || !j.ok) { setRecalcPending(false); alertMsg((j && j.error) || 'Не удалось сменить вариант'); return; }
+        if (!j || !j.ok) { setRecalcPending(false); alertMsg((j && j.error) || tr('Не удалось сменить вариант', 'Could not switch file set')); return; }
         handleModelResp(j, '', true);
       }).catch(function () { setRecalcPending(false); alertMsg('Сеть недоступна'); });
     }
@@ -1036,11 +1037,11 @@
         API.colorsSel(tok, (cfgRef.current.colors_sel || []).slice()).then(function (j) {
           if (seq !== colorsSelSeq.current || cs !== calcSeq.current) return;   // обогнали — молчим
           if ((modelRef.current || {}).token !== tok) return;                   // уже другая модель
-          if (!j || !j.ok) { alertMsg((j && j.error) || 'Не удалось применить цвета'); return; }
+          if (!j || !j.ok) { alertMsg((j && j.error) || tr('Не удалось применить цвета', 'Could not apply the colors')); return; }
           setRecalcPending(false);
         }).catch(function () {
           if (seq !== colorsSelSeq.current || cs !== calcSeq.current) return;
-          alertMsg('Сеть недоступна — цвета применятся при следующей смене');
+          alertMsg(tr('Сеть недоступна — цвета применятся при следующей смене', 'Connection unavailable. Colors will update with your next change.'));
         });
       }, 300);
     }
@@ -1107,39 +1108,39 @@
         return API.calc({ token: j.token, printer_id: d.printer_id, plastic_id: opts.plastic_id || cfg.plastic_id,
           color: opts.color || '', qty: opts.qty || 1, quality_id: d.quality_id, strength_id: d.strength_id,
           multicolor: !!opts.multicolor, colors: opts.colors || 1, quiet: 1 }).then(function (cj) {
-          if (!cj || !cj.ok) return { ok: false, token: j.token, preview: j.preview, dims: j.dims, error: (cj && cj.error) || 'Не удалось посчитать' };
+          if (!cj || !cj.ok) return { ok: false, token: j.token, preview: j.preview, dims: j.dims, error: (cj && cj.error) || tr('Не удалось посчитать', 'Could not calculate the price') };
           var r = cj.result || {};
           return { ok: true, token: j.token, preview: r.cpreview || j.preview, dims: r.dims || j.dims,
             grams: r.grams_total, time: r.time_total, priceStr: r.total, totalBefore: r.total_before, discountPct: r.discount_pct };
         });
-      }).catch(function () { return { ok: false, error: 'Сеть недоступна' }; });
+      }).catch(function () { return { ok: false, error: tr('Сеть недоступна', 'Connection unavailable') }; });
     }
     // Многоцветный серверный 3D-рендер модели (корпус=color1, текст+рамка=color2, полоса=color3) → data-URL.
     function parametricRender(modelId, params, color1, color2, color3) {
       return API.parametricPreview2c(modelId, params, color1, color2, color3).then(function (j) {
         return (j && j.ok && j.image) ? { ok: true, image: j.image } : { ok: false, error: j && j.error };
-      }).catch(function () { return { ok: false, error: 'Сеть недоступна' }; });
+      }).catch(function () { return { ok: false, error: tr('Сеть недоступна', 'Connection unavailable') }; });
     }
     // Быстрый пересчёт цены под другой пластик/цвет БЕЗ переслайса (та же геометрия → тот же токен).
     function parametricRequote(token, plasticId, color, qty) {
       return API.requote(token, plasticId, qty || 1, color).then(function (j) {
-        if (!j || !j.ok) return { ok: false, error: (j && j.error) || 'Не удалось пересчитать' };
+        if (!j || !j.ok) return { ok: false, error: (j && j.error) || tr('Не удалось пересчитать', 'Could not update the price') };
         var r = j.result || {};
         return { ok: true, token: token, priceStr: r.total, grams: r.grams_total, time: r.time_total,
           totalBefore: r.total_before, discountPct: r.discount_pct, preview: r.cpreview };
-      }).catch(function () { return { ok: false, error: 'Сеть недоступна' }; });
+      }).catch(function () { return { ok: false, error: tr('Сеть недоступна', 'Connection unavailable') }; });
     }
     // Оформить заказ по готовому токену (из кастомайзера) — без отдельного экрана сметы.
     function orderToken(token, comment) {
       setBusy(true);
       return API.order(token, comment || '').then(function (j) {
         setBusy(false);
-        if (j && j.ok) { toast('Заказ оформлен!'); reloadOrders(); afterOrder(); }
-        else alertMsg((j && j.error) || 'Не удалось оформить');
+        if (j && j.ok) { toast(tr('Заказ оформлен!', 'Order placed')); reloadOrders(); afterOrder(); }
+        else alertMsg((j && j.error) || tr('Не удалось оформить', 'Could not place the order'));
         return j;
-      }).catch(function () { setBusy(false); alertMsg('Сеть недоступна'); return { ok: false }; });
+      }).catch(function () { setBusy(false); alertMsg(tr('Сеть недоступна', 'Connection unavailable')); return { ok: false }; });
     }
-    function addCartItem(item) { setCart(function (c) { return c.concat([item]); }); toast('Добавлено в корзину'); }
+    function addCartItem(item) { setCart(function (c) { return c.concat([item]); }); toast(tr('Добавлено в корзину', 'Added to cart')); }
 
     // Пакетная обработка нескольких ссылок с Главной (несколько моделей → общая корзина).
     // Каждую ссылку грузим и считаем по очереди дешёвым пластиком (как быстрый путь 050aff56),
@@ -1286,7 +1287,7 @@
           clearInterval(slTimer.current);
           reset();
           toast('Ок! Пришлю цену сообщением в чат');
-        } else alertMsg((j && j.error) || 'Не получилось — дождитесь расчёта');
+        } else alertMsg((j && j.error) || tr('Не получилось — дождитесь расчёта', 'Please wait for the quote and try again'));
       }).catch(function () { alertMsg('Сеть недоступна'); });
     }
     // «Оставить заказ» ПРЯМО во время слайса (OpenTodo f1e80d67): заявка создаётся мгновенно из
@@ -1319,7 +1320,7 @@
       API.orderNow(model.token, sel, cfg.comment).then(function (j) {
         orderNowInflight.current = false; setBusy(false);
         if (j && j.ok) {
-          toast(j.priced ? 'Заказ оформлен!' : 'Заказ принят! Цену пришлю, как досчитаю');
+          toast(j.priced ? tr('Заказ оформлен!', 'Order placed') : tr('Заказ принят! Цену пришлю, как досчитаю', 'Order received. The shop will message you with the price.'));
           reloadOrders(); afterOrder();
         } else {
           // не удалось (напр. пресет удалён во время сессии) — не бросаем юзера на «вечном» слайсе:
@@ -1364,7 +1365,7 @@
           setResult(j);
         }).catch(function () {
           if (seq !== requoteSeq.current || cs !== calcSeq.current) return;
-          alertMsg('Сеть недоступна — цена обновится при следующей смене цвета');
+          alertMsg(tr('Сеть недоступна — цена обновится при следующей смене цвета', 'Connection unavailable. The price will update with the next color change.'));
         });
       }, 250);
     }
@@ -1375,7 +1376,7 @@
 
     // Опции постобработки шлём в теле заказа (B4-инстант): их могли переключить локально на смете
     // без переслайса, поэтому сервер переприложит актуальный выбор к цене при оформлении.
-    function placeOrder() { setBusy(true); API.order(model.token, cfg.comment, cfg.options).then(function (j) { setBusy(false); if (j.ok) { toast('Заказ оформлен!'); reloadOrders(); afterOrder(); } else alertMsg(j.error || 'Не удалось'); }); }
+    function placeOrder() { setBusy(true); API.order(model.token, cfg.comment, cfg.options).then(function (j) { setBusy(false); if (j.ok) { toast(tr('Заказ оформлен!', 'Order placed')); reloadOrders(); afterOrder(); } else alertMsg(j.error || tr('Не удалось', 'Could not complete the request')); }); }
     // Заказ без сметы (OpenTodo 55a1cf8f): токен передаётся явно, поэтому один код работает и
     // из мем-оверлея (orderUnsliced() → errUnslicedToken), и из тихого инлайн-блока карточки
     // товара (ae038968: Quote зовёт orderUnslicedFor(result.token) напрямую, без оверлея).
@@ -1387,19 +1388,19 @@
         setBusy(false);
         if (j && j.ok) {
           setErrMsg(null); setErrUnslicedToken('');
-          toast('Заявка отправлена мастеру — назовёт цену после осмотра модели');
+          toast(tr('Заявка отправлена мастеру — назовёт цену после осмотра модели', 'Request sent. The shop will review the model and send a price.'));
           reloadOrders(); afterOrder();
-        } else alertMsg((j && j.error) || 'Не удалось отправить');
-      }).catch(function () { setBusy(false); alertMsg('Сеть недоступна'); });
+        } else alertMsg((j && j.error) || tr('Не удалось отправить', 'Could not send the request'));
+      }).catch(function () { setBusy(false); alertMsg(tr('Сеть недоступна', 'Connection unavailable')); });
     }
     function orderUnsliced() { orderUnslicedFor(errUnslicedToken); }
     function submitCustom(text, files) {
       setBusy(true);
       API.customOrder(text, files).then(function (j) {
         setBusy(false);
-        if (j.ok) { toast('Заявка отправлена мастеру!'); reloadOrders(); afterOrder(); }
-        else alertMsg(j.error || 'Не удалось отправить');
-      }).catch(function () { setBusy(false); alertMsg('Сеть недоступна'); });
+        if (j.ok) { toast(tr('Заявка отправлена мастеру!', 'Request sent to the shop')); reloadOrders(); afterOrder(); }
+        else alertMsg(j.error || tr('Не удалось отправить', 'Could not send the request'));
+      }).catch(function () { setBusy(false); alertMsg(tr('Сеть недоступна', 'Connection unavailable')); });
     }
     // Имя пластика по id (для метаданных батчинга в корзине, idea #14).
     function plasticName(id) { return (((options || {}).plastics || []).filter(function (p) { return p.id === id; })[0] || {}).name || ''; }
@@ -1411,7 +1412,7 @@
           qty: cfg.qty || 1, urgent: !!cfg.urgent,   // срочность (B3): бейдж ⚡ на плитке корзины
           opts: (cfg.options || []).slice() }]);   // B4-инстант: локальный выбор услуг уедет в /api/order_cart
       });
-      toast('Добавлено в корзину');
+      toast(tr('Добавлено в корзину', 'Added to cart'));
     }
     function removeCart(i) { setCart(function (c) { return c.filter(function (_, j) { return j !== i; }); }); }
     // Количество позиции корзины (аудит, проблема #3): пересчёт через requote — он же обновляет
@@ -1423,10 +1424,10 @@
       setBusy(true);
       API.requote(it.token, it.pid, qty, it.color).then(function (j) {
         setBusy(false);
-        if (!j || !j.ok) { toast((j && j.error) || 'Не удалось пересчитать'); return; }
+        if (!j || !j.ok) { toast((j && j.error) || tr('Не удалось пересчитать', 'Could not update the price')); return; }
         var r = j.result || {};
         setCart(function (c) { return c.map(function (x, k) { return k === i ? Object.assign({}, x, { qty: qty, totalStr: r.total || x.totalStr }) : x; }); });
-      }).catch(function () { setBusy(false); toast('Сеть недоступна'); });
+      }).catch(function () { setBusy(false); toast(tr('Сеть недоступна', 'Connection unavailable')); });
     }
     // Сердечко «Избранное» на модельках каталога: оптимистичное переключение (сердечко
     // заливается сразу), сервер догоняет; ошибка сети — откат и тост. Шлём ЖЕЛАЕМОЕ
@@ -1442,21 +1443,21 @@
       haptic();
       API.favorite(id, on).then(function (j) {
         if (!j || !j.ok) throw new Error((j && j.error) || 'fail');
-        if (on) toast('Добавлено в избранное');
+        if (on) toast(tr('Добавлено в избранное', 'Added to favorites'));
       }).catch(function () {
         setFavs(function (f) {   // откат оптимистичного переключения
           var n = Object.assign({}, f);
           if (on) delete n[id]; else n[id] = 1;
           return n;
         });
-        toast('Не удалось обновить избранное');
+        toast(tr('Не удалось обновить избранное', 'Could not update favorites'));
       });
     }
     // «Посчитать с этим пластиком» из витрины материалов: тот же механизм пресета, что у
     // кастомайзера (paramPreselRef применится в applyModel к следующей загруженной модели).
     function preselectPlastic(pid) {
       paramPreselRef.current = { plastic_id: pid };
-      toast('Пластик выбран — пришлите модель или выберите из каталога');
+      toast(tr('Пластик выбран — пришлите модель или выберите из каталога', 'Material selected. Upload a model or choose one from the catalog.'));
       goTab('hub');
     }
     // opts (B5 + A2): { delivery_method, delivery_address, delivery_type_id, comment }. Итог
@@ -1655,7 +1656,7 @@
     // На hub заголовок дублировал бы вордмарк «PRINT·STUDIO» в брендбаре (и нативный
     // заголовок Telegram) — три одинаковых «Print Studio» подряд. Поэтому пустой tt[0]
     // прячет строку заголовка целиком.
-    var titleText = screen === 'chat' ? ('Заказ #' + chat.id) : tt[0];
+    var titleText = screen === 'chat' ? (tr('Заказ #', 'Order #') + chat.id) : tt[0];
     var hasCta = screen === 'config';
 
     if (!options) {
@@ -1666,7 +1667,7 @@
             h('circle', { cx: 25, cy: 25, r: 20, fill: 'none', stroke: 'rgba(255,255,255,.1)', strokeWidth: 4 }),
             h('circle', { cx: 25, cy: 25, r: 20, fill: 'none', stroke: 'var(--accent)', strokeWidth: 4, strokeLinecap: 'round', strokeDasharray: '90 200' },
               h('animateTransform', { attributeName: 'transform', type: 'rotate', from: '0 25 25', to: '360 25 25', dur: '0.9s', repeatCount: 'indefinite' }))),
-        h('div', { className: 'msg' }, 'Загружаю…')));
+        h('div', { className: 'msg' }, tr('Загружаю…', 'Loading…'))));
     }
 
     // Экран проекта мастерской отдаёт шапку сцене. Строка с логотипом и «PRINT·STUDIO»
@@ -1682,7 +1683,7 @@
           // 2026-07-11): снимает ровно один шаг (лайтбокс → раздел → список → главная), никогда
           // не закрывает приложение. Слои вне React (раздел каталога, лайтбоксы) видны через
           // backDepth (подписка на back.js); пустой стек вне hub = корень таба → шаг на главную.
-          (backDepth > 0 || screen !== 'hub') && h('button', { className: 'backbtn', 'aria-label': 'Назад',
+          (backDepth > 0 || screen !== 'hub') && h('button', { className: 'backbtn', 'aria-label': tr('Назад', 'Back'),
             onClick: function () { if (backDepth > 0) back(); else goTab('hub'); } },
             icon('back', { size: 22 })),
           BRAND.logo
@@ -1698,10 +1699,15 @@
           // админки монтируется ПОЗЖЕ (после загрузки options) и растёт влево, не сдвигая
           // корзину и профиль (70cfa89a)
           !isAdminScreen && h('span', { className: 'rgroup' },
+            screen === 'hub' && window.PSLocale && h('a', {
+              className: 'cart', href: window.PSLocale.switchUrl(tr('en', 'ru')),
+              'aria-label': tr('Переключить на английский', 'Switch to Russian'),
+              style: { display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, textDecoration: 'none' }
+            }, tr('EN', 'RU')),
             // мастеру — вход в админку всегда под рукой (1 тап из любого клиентского экрана)
-            options && options.is_admin && h('button', { className: 'cart', onClick: function () { go('admin'); }, 'aria-label': 'Админ-панель' },
+            options && options.is_admin && h('button', { className: 'cart', onClick: function () { go('admin'); }, 'aria-label': tr('Админ-панель', 'Admin') },
               icon('sliders', { size: 19 })),
-            h('button', { className: 'cart', onClick: function () { if (screen !== 'cart') go('cart'); }, 'aria-label': 'Корзина' },
+            h('button', { className: 'cart', onClick: function () { if (screen !== 'cart') go('cart'); }, 'aria-label': tr('Корзина', 'Cart') },
               icon('cart', { size: 19 }),
               cart.length > 0 && h('span', { className: 'b' }, cart.length)),
             // Профиль — корень навигации, как и табы: goTab, чтобы «назад» с него вёл на главную
@@ -1714,7 +1720,7 @@
           style: { margin: '6px 14px 0', padding: '8px 12px', borderRadius: 12, fontSize: 13, lineHeight: 1.35,
                    background: 'rgba(255,176,32,.14)', color: 'var(--text, #e8edf2)',
                    border: '1px solid rgba(255,176,32,.35)' } },
-          '🌙 ', options.offline_note || 'Мастерская сейчас офлайн — заказы принимаем, цену пришлём в чат.')),
+          '🌙 ', options.offline_note || tr('Мастерская сейчас офлайн — заказы принимаем, цену пришлём в чат.', 'The shop is offline. You can still place an order, and the shop will message you with the price.'))),
 
       h('div', { className: 'scroll' + (hasCta ? ' has-cta' : '') + (showTabbar || showAdminTabbar ? ' has-tabbar' : ''), ref: scrollRef,
         onScroll: function (e) {
@@ -1750,7 +1756,7 @@
         onClose: function () { setErrMsg(null); setErrUrl(''); setErrUnslicedToken(''); setDeferSrc(null); } }),
 
       hasCta && h('div', { className: 'cta' },
-        h('button', { className: 'btn lg', disabled: busy, onClick: calc }, icon('coin', { size: 19 }), ' Рассчитать стоимость')),
+        h('button', { className: 'btn lg', disabled: busy, onClick: calc }, icon('coin', { size: 19 }), tr(' Рассчитать стоимость', ' Calculate price'))),
 
       // нижняя таб-панель: 4 корневых раздела; бейдж «Заказы» = заказы, ждущие ответа по цене.
       // Точка непросмотренных достижений переехала на кружок профиля в шапке (ProfileChip).

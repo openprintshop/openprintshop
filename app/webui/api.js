@@ -2,6 +2,7 @@
 // In Telegram: reads WebApp.initData, calls the bot's real /api/* endpoints.
 // In a plain browser (no initData): serves mock data so the UI can be previewed.
 (function () {
+  var tr = window.PSLocale ? window.PSLocale.t : function (ru) { return ru; };
   var tg = window.Telegram && window.Telegram.WebApp;
   var INIT = (tg && tg.initData) || '';
   // ПК-режим админки (e075a6f3): ?admintoken=… → токен вместо initData (сервер принимает
@@ -82,7 +83,7 @@
   function fmt(n) { return n.toFixed(2).replace('.', ',') + '\u00A0руб.'; }
   function human(min) {
     var hh = Math.floor(min / 60), mm = Math.round(min % 60);
-    return (hh ? hh + ' ч ' : '') + mm + ' мин';
+    return (hh ? hh + tr(' ч ', ' h ') : '') + mm + tr(' мин', ' min');
   }
 
   // =========================================================================

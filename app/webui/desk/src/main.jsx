@@ -1,5 +1,6 @@
 // main.jsx — корень настольной админки: провайдеры, вкладки, роутер, глобальные оверлеи.
 
+import { lt } from './language.js';
 import { AppCtx, ConfirmModal, ToastHost, Lightbox } from './ui.jsx';
 import { Sidebar, Topbar, Palette, TITLES, BRAND, SCREEN_CAP } from './shell.jsx';
 import { DIcon } from './icons.jsx';
@@ -64,8 +65,10 @@ function NoAccess() {
 function MockBanner() {
   return <div className="mockbar">
     <DIcon n="shield" size={16} />
-    <b>Демо-данные.</b> Токен админки не найден, поэтому показаны выдуманные заказы и клиенты.
-    Запусти админку через <span className="mono">admin_panel.bat</span>.
+    <b>{lt('Демо-данные.', 'Demo data.')}</b>{' '}
+    {lt('Токен админки не найден, поэтому показаны выдуманные заказы и клиенты. Запусти админку через',
+      'This workspace uses sample orders and customers. To open your shop, run')}{' '}
+    <span className="mono">admin_panel.bat</span>.
   </div>;
 }
 
@@ -83,11 +86,11 @@ function TabBar({ tabs, active, onPick, onClose, onNew }) {
         onClick={() => onPick(t.id)}
         onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onClose(t.id); } }}>
         <span className="tt">{title}</span>
-        <button className="x" title="Закрыть (Ctrl+W)"
+        <button className="x" title={lt('Закрыть (Ctrl+W)', 'Close (Ctrl+W)')}
           onClick={(e) => { e.stopPropagation(); onClose(t.id); }}>✕</button>
       </div>;
     })}
-    <button className="tabnew" title="Новая вкладка (Ctrl+T)" onClick={onNew}>
+    <button className="tabnew" title={lt('Новая вкладка (Ctrl+T)', 'New tab (Ctrl+T)')} onClick={onNew}>
       <DIcon n="plus" size={14} />
     </button>
   </div>;
